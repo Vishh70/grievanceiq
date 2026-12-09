@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import api from '../services/api';
 import Skeleton from '../components/Skeleton';
 import { useAuth } from '../context/AuthContext';
-import { MapPin, Calendar, Clock, AlertTriangle, Layers, Building, MessageSquare, Maximize2, X, CheckCircle2, ChevronLeft, Map, Globe, PlusCircle, Zap, ShieldAlert } from 'lucide-react';
+import { MapPin, Calendar, Clock, AlertTriangle, Layers, Building, MessageSquare, Maximize2, X, CheckCircle2, ChevronLeft, Map, Globe, PlusCircle, Zap } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import ComplaintMap from '../components/ComplaintMap';
@@ -156,27 +156,6 @@ export default function ComplaintDetail() {
             boxShadow: '0 4px 20px -2px rgba(0, 0, 0, 0.05)'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.5rem' }}>
-            <span className={`badge badge-${complaint.priority.toLowerCase()}`}>{complaint.priority} Priority</span>
-            <span className="badge badge-info">{complaint.status}</span>
-            {complaint.severityScore != null && (
-              <span className="badge" style={{
-                background: complaint.severityScore >= 8 ? '#fef2f2' : complaint.severityScore >= 6 ? '#fffbeb' : '#eff6ff',
-                color: complaint.severityScore >= 8 ? '#b91c1c' : complaint.severityScore >= 6 ? '#b45309' : '#1d4ed8',
-                border: `1px solid ${complaint.severityScore >= 8 ? '#fecaca' : complaint.severityScore >= 6 ? '#fde68a' : '#bfdbfe'}`,
-                fontWeight: 700,
-                gap: '4px'
-              }}>
-                <Zap size={12} fill="currentColor" /> Hazard {complaint.severityScore}/10
-              </span>
-            )}
-            {complaint.isDuplicate && (
-              <span className="badge badge-critical">DUPLICATE ISSUE</span>
-            )}
-            {complaint.aiProcessed && (
-               <span className="badge" style={{ background: '#eef2ff', color: '#4338ca', border: '1px solid #c7d2fe' }}>✨ AI Verified</span>
-            )}
-          </div>
           <h1 style={{ fontSize: 'clamp(1.4rem, 3.5vw, 2rem)', fontWeight: 800, margin: '0.6rem 0 0.35rem', letterSpacing: '-0.02em', color: '#0f172a' }}>
             Complaint #{complaint._id.slice(-6).toUpperCase()}
           </h1>
@@ -245,35 +224,59 @@ export default function ComplaintDetail() {
 
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="flex-col gap-2">
             
-            {/* AI Triage & Metadata Card (Light Theme) */}
+            {/* Issue Summary Card — Single-Glance Overview */}
             <div className="card" style={{ background: '#ffffff', border: '1px solid rgba(226, 232, 240, 0.9)', boxShadow: '0 4px 15px rgba(0,0,0,0.04)' }}>
               <h3 className="mb-1 flex items-center gap-1" style={{ color: '#0f172a', fontSize: '1.05rem', fontWeight: 700 }}>
-                <Layers size={18} color="#4f46e5"/> AI Triage & Metadata
+                <Layers size={18} color="#4f46e5" /> Issue Summary
               </h3>
-              <div className="flex-col gap-1 mt-1">
-                <div className="flex justify-between items-center py-1 border-b" style={{ borderColor: 'rgba(226, 232, 240, 0.8)' }}>
-                  <span className="flex items-center gap-1 text-sm" style={{ color: '#64748b' }}><Layers size={14} /> Category</span>
-                  <span style={{ fontWeight: 600, color: '#0f172a' }}>{complaint.category || 'Pending AI'}</span>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.65rem', marginTop: '0.85rem' }}>
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.7rem 0.8rem' }}>
+                  <div className="flex items-center gap-1" style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                    <Layers size={12} /> Category
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#0f172a', marginTop: '0.25rem' }}>
+                    {complaint.category || 'Pending'}
+                  </div>
                 </div>
-                <div className="flex justify-between items-center py-1 border-b" style={{ borderColor: 'rgba(226, 232, 240, 0.8)' }}>
-                  <span className="flex items-center gap-1 text-sm" style={{ color: '#64748b' }}><AlertTriangle size={14} /> Priority</span>
-                  <span className={`badge badge-${(complaint.priority || 'medium').toLowerCase()}`}>{complaint.priority}</span>
+
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.7rem 0.8rem' }}>
+                  <div className="flex items-center gap-1" style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                    <Building size={12} /> Department
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f172a', marginTop: '0.25rem', lineHeight: 1.3 }}>
+                    {complaint.recommendedDepartment || 'Assigning...'}
+                  </div>
                 </div>
-                <div className="flex justify-between items-center py-1 border-b" style={{ borderColor: 'rgba(226, 232, 240, 0.8)' }}>
-                  <span className="flex items-center gap-1 text-sm" style={{ color: '#64748b' }}><Zap size={14} color="#d97706" /> Hazard Index</span>
+
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.7rem 0.8rem' }}>
+                  <div className="flex items-center gap-1" style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                    <AlertTriangle size={12} /> Priority
+                  </div>
+                  <div style={{ marginTop: '0.3rem' }}>
+                    <span className={`badge badge-${(complaint.priority || 'medium').toLowerCase()}`}>{complaint.priority}</span>
+                  </div>
+                </div>
+
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.7rem 0.8rem' }}>
+                  <div className="flex items-center gap-1" style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                    <Zap size={12} color="#d97706" /> Severity
+                  </div>
                   {complaint.severityScore != null ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '3px' }}>
-                      <span style={{
-                        fontWeight: 800,
-                        fontSize: '0.88rem',
-                        color: complaint.severityScore >= 8 ? '#dc2626' : complaint.severityScore >= 6 ? '#d97706' : '#2563eb',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '3px'
-                      }}>
-                        ⚡ {complaint.severityScore}/10
-                      </span>
-                      <div style={{ width: '80px', height: '5px', background: '#e2e8f0', borderRadius: '10px', overflow: 'hidden' }}>
+                    <div style={{ marginTop: '0.25rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.35rem' }}>
+                        <span style={{
+                          fontWeight: 800,
+                          fontSize: '0.95rem',
+                          color: complaint.severityScore >= 8 ? '#dc2626' : complaint.severityScore >= 6 ? '#d97706' : '#2563eb'
+                        }}>
+                          {complaint.severityScore}/10
+                        </span>
+                        <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b' }}>
+                          {complaint.severityScore >= 8 ? 'Severe' : complaint.severityScore >= 6 ? 'Moderate' : 'Low'}
+                        </span>
+                      </div>
+                      <div style={{ width: '100%', height: '5px', background: '#e2e8f0', borderRadius: '10px', overflow: 'hidden', marginTop: '0.3rem' }}>
                         <div style={{
                           width: `${(complaint.severityScore / 10) * 100}%`,
                           height: '100%',
@@ -283,70 +286,11 @@ export default function ComplaintDetail() {
                       </div>
                     </div>
                   ) : (
-                    <span style={{ color: '#94a3b8', fontSize: '0.82rem', fontStyle: 'italic' }}>Not assessed</span>
+                    <div style={{ color: '#94a3b8', fontSize: '0.82rem', marginTop: '0.25rem' }}>Pending</div>
                   )}
                 </div>
-                <div className="flex justify-between items-center py-1 border-b" style={{ borderColor: 'rgba(226, 232, 240, 0.8)' }}>
-                  <span className="flex items-center gap-1 text-sm" style={{ color: '#64748b' }}><Building size={14} /> Dept.</span>
-                  <span style={{ fontWeight: 600, textAlign: 'right', fontSize: '0.88rem', color: '#0f172a' }}>{complaint.recommendedDepartment || 'Pending AI'}</span>
-                </div>
-                {complaint.safetyHazards && complaint.safetyHazards.length > 0 && (
-                  <div className="py-2 border-b" style={{ borderColor: 'rgba(226, 232, 240, 0.8)' }}>
-                    <div className="text-xs flex items-center gap-1 mb-1 font-bold" style={{ color: '#dc2626' }}>
-                      <ShieldAlert size={14} color="#dc2626" /> Detected Physical Hazards
-                    </div>
-                    <div className="flex gap-1 flex-wrap">
-                      {complaint.safetyHazards.map((hazard, hi) => (
-                        <span key={hi} style={{
-                          fontSize: '0.75rem',
-                          fontWeight: 700,
-                          padding: '3px 9px',
-                          borderRadius: '6px',
-                          background: '#fef2f2',
-                          color: '#b91c1c',
-                          border: '1px solid #fecaca',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '3px'
-                        }}>
-                          ⚠️ {hazard}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {complaint.keywords && complaint.keywords.length > 0 && (
-                  <div className="py-2 border-b" style={{ borderColor: 'rgba(226, 232, 240, 0.8)' }}>
-                    <div className="text-xs flex items-center gap-1 mb-1 font-semibold" style={{ color: '#64748b' }}>
-                      <Layers size={14} /> Detected Keywords
-                    </div>
-                    <div className="flex gap-1 flex-wrap">
-                      {complaint.keywords.map((kw, i) => (
-                        <span key={i} className="badge" style={{ background: '#f1f5f9', color: '#334155', border: '1px solid #e2e8f0', fontSize: '0.7rem' }}>{kw}</span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {complaint.suggestedAction && (
-                  <div className="mt-2" style={{
-                    background: '#f8fafc',
-                    borderRadius: '8px',
-                    borderLeft: '4px solid #4f46e5',
-                    borderTop: '1px solid #e2e8f0',
-                    borderRight: '1px solid #e2e8f0',
-                    borderBottom: '1px solid #e2e8f0',
-                    padding: '0.85rem 1rem',
-                    fontSize: '0.85rem'
-                  }}>
-                    <div style={{ fontWeight: 700, color: '#1e1b4b', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem' }}>
-                      <ShieldAlert size={15} color="#4f46e5" /> Recommended Municipal Action
-                    </div>
-                    <p style={{ color: '#334155', margin: 0, lineHeight: 1.5, fontSize: '0.84rem' }}>
-                      {complaint.suggestedAction}
-                    </p>
-                  </div>
-                )}
               </div>
+
             </div>
 
             <div className="card">

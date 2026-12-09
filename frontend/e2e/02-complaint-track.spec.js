@@ -29,7 +29,7 @@ test.describe('Journey 2 — Complaint Tracking & Detail Verification', () => {
     await expect(page.getByRole('heading', { name: new RegExp(`Complaint #${shortId}`, 'i') })).toBeVisible();
 
     // Verify priority badge rendered
-    await expect(page.getByText(`${targetComplaint.priority} Priority`)).toBeVisible();
+    await expect(page.getByText(targetComplaint.priority, { exact: true }).first()).toBeVisible();
 
     // Verify status badge rendered
     await expect(page.getByText(targetComplaint.status).first()).toBeVisible();

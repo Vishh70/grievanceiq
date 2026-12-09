@@ -23,7 +23,11 @@ import {
   Check,
   X,
   User,
-  ExternalLink
+  ExternalLink,
+  Eye,
+  MapPin,
+  Calendar,
+  Building
 } from 'lucide-react';
 
 export default function WicrReviewQueue() {
@@ -49,6 +53,7 @@ export default function WicrReviewQueue() {
   const [submittingResolve, setSubmittingResolve] = useState(false);
 
   const [historyModal, setHistoryModal] = useState(null); // { review, events: [], history: [], loading: boolean }
+  const [detailModal, setDetailModal] = useState(null); // { label, complaintId, complaint, loading, error }
 
   // Fetch pending reviews
   const fetchReviews = useCallback(async (isSilent = false) => {
@@ -118,6 +123,33 @@ export default function WicrReviewQueue() {
       }
     } finally {
       setSubmittingResolve(false);
+    }
+  };
+
+  // Open Complaint Details Modal
+  const handleOpenComplaintDetail = async (complaintId, label) => {
+    if (!complaintId) {
+      toast.error('Complaint ID is not available for this item.');
+      return;
+    }
+    setDetailModal({ label, complaintId, complaint: null, loading: true, error: null });
+    try {
+      const res = await api.get(`/complaints/${complaintId}`);
+      setDetailModal({
+        label,
+        complaintId,
+        complaint: res.data?.complaint || null,
+        loading: false,
+        error: null
+      });
+    } catch (err) {
+      setDetailModal({
+        label,
+        complaintId,
+        complaint: null,
+        loading: false,
+        error: err.response?.data?.error || 'Failed to load complaint details.'
+      });
     }
   };
 
@@ -520,25 +552,57 @@ export default function WicrReviewQueue() {
                     padding: '1rem',
                     background: '#f8fafc',
                     border: '1px solid #e2e8f0',
-                    borderRadius: 'var(--admin-radius-md)'
+                    borderRadius: 'var(--admin-radius-md)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: '0.65rem'
                   }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                      <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Complaint A (New Report)</span>
-                      <span style={{ fontSize: '0.75rem', background: '#e2e8f0', padding: '0.15rem 0.4rem', borderRadius: '4px', color: '#475569' }}>
-                        {item.source_category || 'Other'}
-                      </span>
-                    </div>
-                    <h4 style={{ margin: '0 0 0.375rem', fontSize: '0.95rem', fontWeight: 600, color: '#0f172a' }}>
-                      {item.source_title || 'Untitled Complaint'}
-                    </h4>
-                    <p style={{ margin: 0, fontSize: '0.825rem', color: '#475569', lineHeight: 1.45 }}>
-                      {item.source_description ? (item.source_description.slice(0, 160) + (item.source_description.length > 160 ? '...' : '')) : 'No description'}
-                    </p>
-                    {item.source_department && (
-                      <div style={{ marginTop: '0.5rem', fontSize: '0.72rem', color: '#64748b' }}>
-                        Dept: <strong>{item.source_department}</strong>
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Complaint A (New Report)</span>
+                        <span style={{ fontSize: '0.75rem', background: '#e2e8f0', padding: '0.15rem 0.4rem', borderRadius: '4px', color: '#475569' }}>
+                          {item.source_category || 'Other'}
+                        </span>
                       </div>
-                    )}
+                      <h4 style={{ margin: '0 0 0.375rem', fontSize: '0.95rem', fontWeight: 600, color: '#0f172a' }}>
+                        {item.source_title || 'Untitled Complaint'}
+                      </h4>
+                      <p style={{ margin: 0, fontSize: '0.825rem', color: '#475569', lineHeight: 1.45 }}>
+                        {item.source_description ? (item.source_description.slice(0, 160) + (item.source_description.length > 160 ? '...' : '')) : 'No description'}
+                      </p>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', paddingTop: '0.45rem', borderTop: '1px dashed #e2e8f0' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                        {item.source_department ? (
+                          <>Dept: <strong>{item.source_department}</strong></>
+                        ) : (
+                          <span>ID #{(item.source_complaint_id || '').slice(0, 8)}</span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenComplaintDetail(item.source_complaint_id, 'Complaint A (New Report)')}
+                        disabled={!item.source_complaint_id}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          padding: '0.3rem 0.65rem',
+                          background: 'white',
+                          border: '1px solid #cbd5e1',
+                          borderRadius: '6px',
+                          fontSize: '0.75rem',
+                          fontWeight: 600,
+                          color: '#4f46e5',
+                          cursor: item.source_complaint_id ? 'pointer' : 'not-allowed',
+                          opacity: item.source_complaint_id ? 1 : 0.5
+                        }}
+                      >
+                        <Eye size={13} />
+                        View Details
+                      </button>
+                    </div>
                   </div>
 
                   {/* Complaint B */}
@@ -546,25 +610,57 @@ export default function WicrReviewQueue() {
                     padding: '1rem',
                     background: '#f8fafc',
                     border: '1px solid #e2e8f0',
-                    borderRadius: 'var(--admin-radius-md)'
+                    borderRadius: 'var(--admin-radius-md)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: '0.65rem'
                   }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                      <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Complaint B (Target Candidate)</span>
-                      <span style={{ fontSize: '0.75rem', background: '#e2e8f0', padding: '0.15rem 0.4rem', borderRadius: '4px', color: '#475569' }}>
-                        {item.target_category || 'Other'}
-                      </span>
-                    </div>
-                    <h4 style={{ margin: '0 0 0.375rem', fontSize: '0.95rem', fontWeight: 600, color: '#0f172a' }}>
-                      {item.target_title || 'Untitled Complaint'}
-                    </h4>
-                    <p style={{ margin: 0, fontSize: '0.825rem', color: '#475569', lineHeight: 1.45 }}>
-                      {item.target_description ? (item.target_description.slice(0, 160) + (item.target_description.length > 160 ? '...' : '')) : 'No description'}
-                    </p>
-                    {item.target_department && (
-                      <div style={{ marginTop: '0.5rem', fontSize: '0.72rem', color: '#64748b' }}>
-                        Dept: <strong>{item.target_department}</strong>
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Complaint B (Target Candidate)</span>
+                        <span style={{ fontSize: '0.75rem', background: '#e2e8f0', padding: '0.15rem 0.4rem', borderRadius: '4px', color: '#475569' }}>
+                          {item.target_category || 'Other'}
+                        </span>
                       </div>
-                    )}
+                      <h4 style={{ margin: '0 0 0.375rem', fontSize: '0.95rem', fontWeight: 600, color: '#0f172a' }}>
+                        {item.target_title || 'Untitled Complaint'}
+                      </h4>
+                      <p style={{ margin: 0, fontSize: '0.825rem', color: '#475569', lineHeight: 1.45 }}>
+                        {item.target_description ? (item.target_description.slice(0, 160) + (item.target_description.length > 160 ? '...' : '')) : 'No description'}
+                      </p>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', paddingTop: '0.45rem', borderTop: '1px dashed #e2e8f0' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                        {item.target_department ? (
+                          <>Dept: <strong>{item.target_department}</strong></>
+                        ) : (
+                          <span>ID #{(item.target_complaint_id || '').slice(0, 8)}</span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenComplaintDetail(item.target_complaint_id, 'Complaint B (Target Candidate)')}
+                        disabled={!item.target_complaint_id}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          padding: '0.3rem 0.65rem',
+                          background: 'white',
+                          border: '1px solid #cbd5e1',
+                          borderRadius: '6px',
+                          fontSize: '0.75rem',
+                          fontWeight: 600,
+                          color: '#4f46e5',
+                          cursor: item.target_complaint_id ? 'pointer' : 'not-allowed',
+                          opacity: item.target_complaint_id ? 1 : 0.5
+                        }}
+                      >
+                        <Eye size={13} />
+                        View Details
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -743,6 +839,196 @@ export default function WicrReviewQueue() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Complaint Detail Inspection Modal */}
+      {detailModal && (
+        <div
+          onClick={() => setDetailModal(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.5)',
+            backdropFilter: 'blur(3px)',
+            zIndex: 1000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: 'white',
+              borderRadius: '12px',
+              maxWidth: '660px',
+              width: '100%',
+              maxHeight: '85vh',
+              display: 'flex',
+              flexDirection: 'column',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.15)',
+              overflow: 'hidden'
+            }}
+          >
+            <div style={{
+              padding: '1rem 1.25rem',
+              borderBottom: '1px solid #e2e8f0',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              background: '#f8fafc'
+            }}>
+              <div>
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#4f46e5', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                  {detailModal.label}
+                </div>
+                <h3 style={{ margin: '0.15rem 0 0', fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
+                  Complaint #{detailModal.complaintId.slice(0, 8)}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailModal(null)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', padding: '0.25rem' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div style={{ padding: '1.25rem', overflowY: 'auto', flex: 1 }}>
+              {detailModal.loading ? (
+                <div style={{ textAlign: 'center', padding: '2.5rem', color: '#64748b' }}>
+                  <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 0.5rem' }} />
+                  <p style={{ margin: 0, fontSize: '0.875rem' }}>Loading complaint details...</p>
+                </div>
+              ) : detailModal.error ? (
+                <div style={{ padding: '1rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', color: '#b91c1c', fontSize: '0.875rem' }}>
+                  {detailModal.error}
+                </div>
+              ) : detailModal.complaint ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.55rem', borderRadius: '999px', background: '#e0e7ff', color: '#3730a3' }}>
+                      {detailModal.complaint.category || 'Other'}
+                    </span>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.55rem', borderRadius: '999px', background: '#fef3c7', color: '#92400e' }}>
+                      {detailModal.complaint.priority || 'MEDIUM'} Priority
+                    </span>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.55rem', borderRadius: '999px', background: '#dcfce7', color: '#166534' }}>
+                      {detailModal.complaint.status || 'PENDING'}
+                    </span>
+                    {detailModal.complaint.severityScore != null && (
+                      <span style={{ fontSize: '0.75rem', fontWeight: 600, padding: '0.2rem 0.55rem', borderRadius: '999px', background: '#f1f5f9', color: '#334155' }}>
+                        Severity: {detailModal.complaint.severityScore}/10
+                      </span>
+                    )}
+                  </div>
+
+                  <div>
+                    <h4 style={{ margin: '0 0 0.4rem', fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
+                      {detailModal.complaint.title || 'Untitled Complaint'}
+                    </h4>
+                    <p style={{ margin: 0, fontSize: '0.9rem', color: '#334155', lineHeight: 1.6, whiteSpace: 'pre-wrap', background: '#f8fafc', padding: '0.85rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                      {detailModal.complaint.text || 'No description provided.'}
+                    </p>
+                  </div>
+
+                  {(detailModal.complaint.imageUrl || detailModal.complaint.imageBase64) && (
+                    <div>
+                      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '0.4rem' }}>
+                        Submitted Photo
+                      </div>
+                      <img
+                        src={detailModal.complaint.imageUrl || detailModal.complaint.imageBase64}
+                        alt={detailModal.complaint.title || 'Complaint attachment'}
+                        style={{ width: '100%', maxHeight: '240px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #e2e8f0' }}
+                      />
+                    </div>
+                  )}
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem', fontSize: '0.825rem' }}>
+                    <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
+                      <Building size={15} color="#4f46e5" style={{ flexShrink: 0, marginTop: '2px' }} />
+                      <div>
+                        <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>Department</div>
+                        <div style={{ fontWeight: 600, color: '#0f172a' }}>{detailModal.complaint.recommendedDepartment || 'General Municipal Dept'}</div>
+                      </div>
+                    </div>
+
+                    <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
+                      <Calendar size={15} color="#4f46e5" style={{ flexShrink: 0, marginTop: '2px' }} />
+                      <div>
+                        <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>Reported At</div>
+                        <div style={{ fontWeight: 600, color: '#0f172a' }}>
+                          {detailModal.complaint.createdAt ? new Date(detailModal.complaint.createdAt).toLocaleString() : 'N/A'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', gap: '0.5rem', alignItems: 'flex-start', gridColumn: '1 / -1' }}>
+                      <MapPin size={15} color="#4f46e5" style={{ flexShrink: 0, marginTop: '2px' }} />
+                      <div>
+                        <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>Location</div>
+                        <div style={{ fontWeight: 600, color: '#0f172a' }}>
+                          {detailModal.complaint.location?.address || 'Address unavailable'}
+                          {detailModal.complaint.location?.lat != null && detailModal.complaint.location?.lng != null && (
+                            <span style={{ marginLeft: '0.5rem', fontSize: '0.75rem', color: '#64748b', fontWeight: 500 }}>
+                              ({Number(detailModal.complaint.location.lat).toFixed(5)}, {Number(detailModal.complaint.location.lng).toFixed(5)})
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            <div style={{
+              padding: '0.875rem 1.25rem',
+              borderTop: '1px solid #e2e8f0',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              background: '#f8fafc'
+            }}>
+              <a
+                href={`/complaints/${detailModal.complaintId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  fontSize: '0.825rem',
+                  fontWeight: 600,
+                  color: '#4f46e5',
+                  textDecoration: 'none'
+                }}
+              >
+                <ExternalLink size={14} />
+                Open Full Complaint Page
+              </a>
+              <button
+                type="button"
+                onClick={() => setDetailModal(null)}
+                style={{
+                  padding: '0.45rem 1rem',
+                  background: '#e2e8f0',
+                  border: 'none',
+                  borderRadius: '6px',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  color: '#334155',
+                  cursor: 'pointer'
+                }}
+              >
+                Close
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
