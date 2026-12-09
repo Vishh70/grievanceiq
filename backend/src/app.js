@@ -13,7 +13,7 @@ function createApp() {
   const supabaseUrl = process.env.SUPABASE_URL;
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_KEY || process.env.SUPABASE_ANON_KEY;
   if (!supabaseUrl || !supabaseKey) {
-    console.warn('[Startup] ⚠️ Supabase configuration: MISSING (Tests/Mocks may still work)');
+    console.warn('[Startup] [WARN] Supabase configuration: MISSING (Tests/Mocks may still work)');
   } else {
     console.log('[Startup] ✅ Supabase configuration: OK');
   }

@@ -21,7 +21,7 @@ try {
   
   console.log('✅ ML setup complete!');
 } catch (error) {
-  console.warn('⚠️ ML python environment setup skipped or non-fatal:', error.message);
+  console.warn('[WARN] ML python environment setup skipped or non-fatal:', error.message);
   console.log('ℹ️ GrievanceIQ will use JavaScript @xenova/transformers / local ONNX fallback for ML embeddings.');
   process.exit(0);
 }

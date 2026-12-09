@@ -39,7 +39,7 @@ const app = createApp();
       // Only seed a new admin if ADMIN_PASSWORD is explicitly configured
       const adminPassword = process.env.ADMIN_PASSWORD;
       if (!adminPassword) {
-        console.warn('⚠️ No admin account exists and ADMIN_PASSWORD is not configured. Skipping admin seed.');
+        console.warn('[WARN] No admin account exists and ADMIN_PASSWORD is not configured. Skipping admin seed.');
         return;
       }
       const bcrypt = require('bcryptjs');

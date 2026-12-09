@@ -260,7 +260,7 @@ export default function ComplaintsTable({
                                 gap: '2px'
                               }}
                             >
-                              ⚠️ {h}
+                              {h}
                             </span>
                           ))}
                           {c.safetyHazards.length > 2 && (
@@ -313,7 +313,7 @@ export default function ComplaintsTable({
                               style={{ fontSize: '0.68rem', padding: '1px 6px' }}
                               title={`Open for ${hoursPending.toFixed(1)} hours (Exceeds 48h SLA)`}
                             >
-                              <AlertTriangle size={11} /> SLA Breach
+                              SLA Breach
                             </span>
                           </div>
                         )}

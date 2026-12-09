@@ -15,7 +15,7 @@ let ML_SERVICE_URL = process.env.ML_SERVICE_URL;
 let ML_SERVICE_STATUS = 'VERIFIED';
 if (!ML_SERVICE_URL || !ML_SERVICE_URL.startsWith('http')) {
   if (process.env.NODE_ENV === 'production') {
-    console.warn(`⚠️ ML_SERVICE_URL is missing or invalid: "${ML_SERVICE_URL}". Disabling external ML service.`);
+    console.warn(`[WARN] ML_SERVICE_URL is missing or invalid: "${ML_SERVICE_URL}". Disabling external ML service.`);
     ML_SERVICE_STATUS = 'NOT_VERIFIED';
     ML_SERVICE_URL = ''; // Clear to prevent axios crash
   } else {

@@ -88,7 +88,7 @@ export default function ComplaintDrawer({
               </span>
               {isSlaBreached && (
                 <span className="admin-badge admin-badge-critical" style={{ fontSize: '0.7rem' }}>
-                  <AlertTriangle size={12} /> SLA Breach ({hoursPending.toFixed(1)}h)
+                  SLA Breach ({hoursPending.toFixed(1)}h)
                 </span>
               )}
             </div>
@@ -355,7 +355,7 @@ export default function ComplaintDrawer({
                               border: '1px solid #fecaca'
                             }}
                           >
-                            ⚠️ {hazard}
+                            {hazard}
                           </span>
                         ))}
                       </div>
@@ -534,7 +534,7 @@ export default function ComplaintDrawer({
                 <div style={{ background: '#f8fafc', padding: '0.85rem 1rem', borderRadius: 'var(--admin-radius-sm)', border: '1px solid var(--admin-border)', fontSize: '0.85rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
                     <span style={{ color: 'var(--admin-text-muted)' }}>Duplicate Flag:</span>
-                    <strong>{complaint.isDuplicate ? '⚠️ Flagged Duplicate' : 'Independent Issue'}</strong>
+                    <strong>{complaint.isDuplicate ? 'Flagged Duplicate' : 'Independent Issue'}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
                     <span style={{ color: 'var(--admin-text-muted)' }}>Duplicate Score:</span>

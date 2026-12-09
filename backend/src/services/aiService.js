@@ -152,7 +152,7 @@ const extractJson = (text) => {
  */
 async function analyzeComplaint(text, imageBase64 = null, mimeType = null) {
   if (!process.env.GEMINI_API_KEY) {
-    console.warn('⚠️ GEMINI_API_KEY is not set. Using fallback mock analysis.');
+    console.warn('[WARN] GEMINI_API_KEY is not set. Using fallback mock analysis.');
     return { ...FALLBACK_RESPONSE };
   }
 

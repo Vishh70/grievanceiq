@@ -25,7 +25,7 @@ async function main() {
 
   try {
     if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      console.warn('⚠️ Notice: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured in the environment.');
+      console.warn('[WARN] Notice: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured in the environment.');
       console.warn('   To run this script against a live database, configure your Supabase credentials in .env.');
     }
 

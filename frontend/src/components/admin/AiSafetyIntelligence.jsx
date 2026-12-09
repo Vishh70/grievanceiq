@@ -75,7 +75,7 @@ export default function AiSafetyIntelligence({
                     color: '#991b1b'
                   }}
                 >
-                  <span>⚠️ {item.hazard}</span>
+                  <span>{item.hazard}</span>
                   <span style={{ background: '#dc2626', color: '#ffffff', borderRadius: '10px', padding: '1px 6px', fontSize: '0.7rem' }}>
                     {item.count}
                   </span>

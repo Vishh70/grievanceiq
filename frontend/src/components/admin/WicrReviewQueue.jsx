@@ -687,7 +687,7 @@ export default function WicrReviewQueue() {
                         </span>
                       ) : (
                         <span style={{ fontSize: '0.72rem', color: '#d97706', fontWeight: 600 }}>
-                          ⚠️ Uncalibrated Raw Score
+                          Uncalibrated Raw Score
                         </span>
                       )}
                     </div>

@@ -332,7 +332,7 @@ async function main() {
   console.log();
 
   if (X.length < 200) {
-    console.log('  ⚠️  NOTICE: Evaluation is preliminary because the current');
+    console.log('  [WARN] NOTICE: Evaluation is preliminary because the current');
     console.log('     labelled dataset is small (' + X.length + ' pairs). Metrics may not');
     console.log('     generalize. Add more labelled pairs to improve reliability.');
     console.log();

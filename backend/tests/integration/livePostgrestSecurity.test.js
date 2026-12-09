@@ -113,7 +113,7 @@ describe('Gate 1: Live PostgREST Data API Security Verification', () => {
         }
       }
     } catch (err) {
-      console.warn('⚠️ Could not create synthetic authenticated user:', err.message);
+      console.warn('[WARN] Could not create synthetic authenticated user:', err.message);
     }
   });
 
@@ -125,7 +125,7 @@ describe('Gate 1: Live PostgREST Data API Security Verification', () => {
         });
         await supabaseAdmin.auth.admin.deleteUser(testUserId);
       } catch (err) {
-        console.warn('⚠️ Could not delete synthetic test user:', err.message);
+        console.warn('[WARN] Could not delete synthetic test user:', err.message);
       }
     }
   });

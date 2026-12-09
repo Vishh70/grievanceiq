@@ -17,7 +17,7 @@ function loadKnowledgeGraph() {
       const data = fs.readFileSync(KNOWLEDGE_PATH, 'utf8');
       knowledgeGraph = JSON.parse(data);
     } else {
-      console.warn('⚠️ Civic knowledge graph not found at', KNOWLEDGE_PATH);
+      console.warn('[WARN] Civic knowledge graph not found at', KNOWLEDGE_PATH);
       knowledgeGraph = [];
     }
   } catch (err) {

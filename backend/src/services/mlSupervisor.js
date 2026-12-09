@@ -140,7 +140,7 @@ function shutdownHandler(options = {}) {
     // Bounded safety timeout: escalate to SIGKILL if child fails to exit from SIGTERM
     sigtermTimer = setTimeout(() => {
       wasEscalatedToSigkill = true;
-      console.warn(`⚠️ Embedded ML Service did not exit within ${sigtermTimeoutMs}ms. Sending SIGKILL...`);
+      console.warn(`[WARN] Embedded ML Service did not exit within ${sigtermTimeoutMs}ms. Sending SIGKILL...`);
       try {
         mlProcess.kill('SIGKILL');
       } catch (sigkillErr) {
@@ -202,7 +202,7 @@ function startMLSupervisor(options = {}) {
   if (!options.spawn && (!fs.existsSync(customPython) || !fs.existsSync(customScript))) {
     supervisorStatus = 'missing_binary';
     lastError = `Binary (${customPython}) or script (${customScript}) not found`;
-    console.warn(`⚠️ Embedded ML Service binary (${customPython}) or script (${customScript}) not found. Skipping auto-spawn.`);
+    console.warn(`[WARN] Embedded ML Service binary (${customPython}) or script (${customScript}) not found. Skipping auto-spawn.`);
     return {
       status: 'missing_binary',
       getStatus: () => supervisorStatus,
@@ -238,7 +238,7 @@ function startMLSupervisor(options = {}) {
       });
 
       mlProcess.on('close', (code, signal) => {
-        console.warn(`⚠️ Embedded ML Service exited with code ${code}, signal ${signal}`);
+        console.warn(`[WARN] Embedded ML Service exited with code ${code}, signal ${signal}`);
 
         if (isShuttingDown) {
           supervisorStatus = 'stopped';
@@ -247,7 +247,7 @@ function startMLSupervisor(options = {}) {
 
         if (code === 0) {
           supervisorStatus = 'clean_exit_stopped';
-          console.warn('⚠️ Embedded ML Service exited cleanly (code 0) while host is running. Supervisor halted.');
+          console.warn('[WARN] Embedded ML Service exited cleanly (code 0) while host is running. Supervisor halted.');
           return;
         }
 
