@@ -1,12 +1,11 @@
 {
   "model_filename": "relationship_corrected_rf_10tree.joblib",
   "model_version": "1.0",
-  "training_dataset_identifier": "complaints_6000_embeddings",
+  "training_dataset_identifier": "relationship_training_features_16000",
   "dataset_row_count": 16000,
-  "excluded_row_count": 5445,
-  "train_pairs": 8818,
-  "validation_pairs": 901,
-  "test_pairs": 836,
+  "train_pairs": 11134,
+  "validation_pairs": 2446,
+  "test_pairs": 2420,
   "split_method": "canonical_issue_pair",
   "feature_list": [
     "semantic_similarity",
@@ -30,15 +29,21 @@
     "category_b_public_infrastructure",
     "category_b_other"
   ],
-  "label_order": ["Duplicate", "Similar", "Related", "Independent"],
-  "tree_count": 10,
+  "label_order": [
+    "Duplicate",
+    "Similar",
+    "Related",
+    "Independent"
+  ],
+  "tree_count": 150,
+  "max_depth": 10,
+  "min_samples_leaf": 2,
   "max_features": 0.5,
   "random_seed": 42,
   "metrics": {
-    "test_accuracy": 0.9330143541,
-    "macro_precision": 0.8685864403,
-    "macro_recall": 0.9476362558,
-    "macro_f1": 0.8998751676
-  },
-  "disclaimer": "This is a synthetic held-out research evaluation result, not a live production accuracy metric. The model is a Python sklearn Random Forest, NOT a Node.js ml-random-forest model."
+    "test_accuracy": 0.933058,
+    "macro_precision": 0.930956,
+    "macro_recall": 0.935165,
+    "macro_f1": 0.931288
+  }
 }

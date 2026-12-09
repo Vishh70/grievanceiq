@@ -65,14 +65,14 @@ export default function ComplaintsTable({
       <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--admin-border)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
           <div>
-            <h3 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: 'var(--admin-text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span>All Complaints & Complaint Intelligence Registry</span>
-              <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: 'rgba(99, 102, 241, 0.15)', color: '#818cf8', border: '1px solid rgba(99, 102, 241, 0.3)' }}>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: 'var(--admin-text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span>Complaint Intelligence Registry</span>
+              <span style={{ fontSize: '0.75rem', fontWeight: 600, padding: '2px 8px', borderRadius: '999px', background: '#f1f5f9', color: 'var(--admin-text-muted)', border: '1px solid var(--admin-border)' }}>
                 {total} Total
               </span>
             </h3>
-            <p style={{ fontSize: '0.825rem', color: 'var(--admin-text-muted)', margin: '0.25rem 0 0' }}>
-              Comprehensive database of all citizen grievances, real-time AI triage classifications, priority scores, and municipal SLA statuses
+            <p style={{ fontSize: '0.8125rem', color: 'var(--admin-text-muted)', margin: '0.25rem 0 0' }}>
+              Filter complaints by department, status, priority, or category and inspect processing details.
             </p>
           </div>
 
@@ -161,13 +161,13 @@ export default function ComplaintsTable({
           <thead>
             <tr>
               <th>ID</th>
-              <th>Description & Physical Hazards</th>
+              <th>Complaint</th>
               <th>Category</th>
-              <th>Priority & Severity</th>
+              <th>Priority</th>
               <th>Department</th>
-              <th>Workflow Status</th>
-              <th>AI Processing</th>
-              <th>Reported</th>
+              <th>Status</th>
+              <th>Processing</th>
+              <th>Date</th>
               <th style={{ textAlign: 'right' }}>Actions</th>
             </tr>
           </thead>
@@ -228,7 +228,7 @@ export default function ComplaintsTable({
                       </button>
                     </td>
 
-                    <td style={{ maxWidth: '320px' }}>
+                    <td style={{ maxWidth: '240px' }}>
                       <div
                         style={{
                           fontWeight: 600,
@@ -284,16 +284,12 @@ export default function ComplaintsTable({
                           {c.priority}
                         </span>
 
-                        {c.severityScore != null ? (
+                        {c.severityScore != null && (
                           <span
                             className={`admin-severity-chip ${c.severityScore >= 8 ? 'severe' : c.severityScore >= 6 ? 'moderate' : 'mild'}`}
-                            title={`AI Severity Assessment: ${c.severityScore}/10`}
+                            title={`Severity Score: ${c.severityScore}/10`}
                           >
-                            ⚡ {c.severityScore}/10
-                          </span>
-                        ) : (
-                          <span style={{ fontSize: '0.72rem', color: 'var(--admin-text-muted)' }}>
-                            (Unscored)
+                            {c.severityScore}/10
                           </span>
                         )}
                       </div>
@@ -385,16 +381,16 @@ export default function ComplaintsTable({
                     </td>
 
                     <td style={{ textAlign: 'right' }}>
-                      <div style={{ display: 'inline-flex', gap: '0.4rem', justifyContent: 'flex-end', alignItems: 'center' }}>
+                      <div style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '0.35rem', justifyContent: 'flex-end', alignItems: 'center' }}>
                         {c.processingStatus !== 'PROCESSED' && typeof onRetryProcessing === 'function' && (
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"
                             onClick={() => onRetryProcessing(c._id || c)}
-                            style={{ padding: '0.35rem 0.6rem', color: '#b91c1c', borderColor: '#fecaca' }}
+                            style={{ padding: '0.28rem 0.5rem', fontSize: '0.75rem', color: '#b91c1c', borderColor: '#fecaca', whiteSpace: 'nowrap' }}
                             title="Reprocess complaint through AI/ML pipeline"
                           >
-                            <RotateCcw size={13} />
+                            <RotateCcw size={12} />
                             <span>Retry AI</span>
                           </button>
                         )}
@@ -403,10 +399,10 @@ export default function ComplaintsTable({
                           type="button"
                           className="btn btn-secondary btn-sm"
                           onClick={() => onOpenDrawer(c)}
-                          style={{ padding: '0.35rem 0.6rem' }}
+                          style={{ padding: '0.28rem 0.5rem', fontSize: '0.75rem', whiteSpace: 'nowrap' }}
                           title="Inspect AI Analysis and Details"
                         >
-                          <Eye size={13} />
+                          <Eye size={12} />
                           <span>Details</span>
                         </button>
 
@@ -414,10 +410,10 @@ export default function ComplaintsTable({
                           type="button"
                           className="btn btn-secondary btn-sm"
                           onClick={() => onOpenStatusModal(c)}
-                          style={{ padding: '0.35rem 0.6rem' }}
+                          style={{ padding: '0.28rem 0.5rem', fontSize: '0.75rem', whiteSpace: 'nowrap' }}
                           title="Update Status"
                         >
-                          <Edit3 size={13} />
+                          <Edit3 size={12} />
                           <span>Status</span>
                         </button>
                       </div>

@@ -2,39 +2,39 @@
   "model_version": "1.0",
   "calibration_version": "1.0",
   "calibration_method": "Platt Scaling (Univariate Logistic Regression)",
-  "dataset_identifier": "relationship_features_3000",
+  "dataset_identifier": "relationship_training_features_16000",
   "split_method": "canonical_issue_pair_disjoint",
-  "validation_sample_size": 262,
-  "test_sample_size": 251,
+  "validation_sample_size": 2446,
+  "test_sample_size": 2420,
   "calibration_labels": {
     "Duplicate": {
-      "coef": 5.360233238048193,
-      "intercept": -2.073344457021815,
+      "coef": 8.016686113351238,
+      "intercept": -3.962557921979845,
       "raw_metrics": {
-        "brier_score": 0.04335,
-        "log_loss": 0.1631,
-        "ece": 0.03984
+        "brier_score": 0.03351,
+        "log_loss": 0.10135,
+        "ece": 0.01048
       },
       "calibrated_metrics": {
-        "brier_score": 0.04482,
-        "log_loss": 0.1719,
-        "ece": 0.07699
+        "brier_score": 0.03606,
+        "log_loss": 0.12315,
+        "ece": 0.02646
       }
     },
     "Related": {
-      "coef": 3.9912605103885026,
-      "intercept": -3.383359844295006,
+      "coef": 7.744007886043756,
+      "intercept": -4.429788648216618,
       "raw_metrics": {
-        "brier_score": 0.03952,
-        "log_loss": 0.15328,
-        "ece": 0.0255
+        "brier_score": 0.04014,
+        "log_loss": 0.12467,
+        "ece": 0.00978
       },
       "calibrated_metrics": {
-        "brier_score": 0.0478,
-        "log_loss": 0.16675,
-        "ece": 0.07107
+        "brier_score": 0.04126,
+        "log_loss": 0.13465,
+        "ece": 0.0206
       }
     }
   },
-  "disclaimer": "Calibrated probabilities derived from held-out empirical evaluation on synthetic and staging data. Uncalibrated predictions must be routed to human review."
+  "disclaimer": "Calibrated probabilities derived from held-out empirical evaluation on synthetic dataset."
 }

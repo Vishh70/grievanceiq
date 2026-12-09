@@ -90,7 +90,17 @@
 
     { "before": "safety_secure", "after": "safety_resolve" },
 
-    { "before": "water_repair", "after": "flood_restore" },
-    { "before": "elec_verify", "after": "water_repair" }
+    { "before": "safety_resolve", "after": "elec_repair" },
+    { "before": "safety_resolve", "after": "streetlight_repair" },
+    { "before": "safety_resolve", "after": "road_repair" },
+    { "before": "elec_verify", "after": "streetlight_repair" },
+    { "before": "elec_verify", "after": "water_repair" },
+    { "before": "elec_verify", "after": "flood_clear" },
+    { "before": "garbage_clear", "after": "drainage_clear" },
+    { "before": "drainage_clear", "after": "flood_restore" },
+    { "before": "water_verify", "after": "flood_restore" },
+    { "before": "water_verify", "after": "road_repair" },
+    { "before": "flood_restore", "after": "road_repair" },
+    { "before": "road_repair", "after": "traffic_restore" }
   ]
 }

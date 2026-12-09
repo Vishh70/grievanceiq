@@ -1,31 +1,35 @@
 // src/components/admin/AdminNav.jsx
 import React from 'react';
-import { LayoutDashboard, FileText, Layers, ShieldAlert, MapPin, Scale } from 'lucide-react';
+import { LayoutDashboard, FileText, GitMerge, MapPin } from 'lucide-react';
 
 export default function AdminNav({ activeTab, onChangeTab, counts = {} }) {
   const tabs = [
-    { id: 'overview', label: 'Operations Overview', icon: LayoutDashboard },
-    { 
-      id: 'complaints', 
-      label: 'All Complaints & Intelligence', 
-      ariaLabel: 'All Complaints & Complaint Intelligence', 
-      icon: FileText, 
-      count: counts.complaints 
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    {
+      id: 'complaints',
+      label: 'All Complaints',
+      ariaLabel: 'All Complaints & Complaint Intelligence',
+      icon: FileText,
+      count: counts.complaints
     },
-    { id: 'civic-issues', label: 'Civic Issues & DAG Workflow', icon: Layers, count: counts.civicIssues },
-    { 
-      id: 'wicr-reviews', 
-      label: 'WICR Review Queue', 
-      ariaLabel: 'WICR Review Queue', 
-      icon: Scale, 
-      count: counts.pendingReviews 
+    {
+      id: 'civic-issues',
+      label: 'Merged Issues & Workflow',
+      ariaLabel: 'Merged Issues and Department Workflow',
+      icon: GitMerge,
+      count: counts.civicIssues
     },
-    { id: 'ai-safety', label: 'AI & Safety Intelligence', icon: ShieldAlert, count: counts.hazards },
-    { id: 'incident-map', label: 'Geographic Risk & Map', icon: MapPin, count: counts.mapPins }
+    {
+      id: 'incident-map',
+      label: 'Incident Map',
+      ariaLabel: 'Incident Map',
+      icon: MapPin,
+      count: counts.mapPins
+    }
   ];
 
   return (
-    <nav className="admin-nav-bar" aria-label="Dashboard views">
+    <nav className="admin-nav-bar" aria-label="Dashboard views" role="tablist">
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = activeTab === tab.id;

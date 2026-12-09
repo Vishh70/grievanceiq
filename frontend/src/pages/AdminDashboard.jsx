@@ -3,25 +3,22 @@ import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 import Skeleton from '../components/Skeleton';
-import { Layers, AlertTriangle, Clock, CheckCircle2, ShieldAlert, GitBranch, MapPin } from 'lucide-react';
+import { Layers, AlertTriangle, Clock, CheckCircle2, ArrowRight, Building2, GitMerge, Eye, Edit3, Loader } from 'lucide-react';
 
 import '../components/admin/admin.css';
 import AdminHeader from '../components/admin/AdminHeader';
 import AdminNav from '../components/admin/AdminNav';
 import KpiCard from '../components/admin/KpiCard';
-import SlaCockpit from '../components/admin/SlaCockpit';
-import AnalyticsCharts from '../components/admin/AnalyticsCharts';
 import ComplaintsTable from '../components/admin/ComplaintsTable';
 import ComplaintDrawer from '../components/admin/ComplaintDrawer';
 import StatusUpdateModal from '../components/admin/StatusUpdateModal';
 import CivicIssuesManager from '../components/admin/CivicIssuesManager';
-import AiSafetyIntelligence from '../components/admin/AiSafetyIntelligence';
 import IncidentMapSection from '../components/admin/IncidentMapSection';
 import WicrReviewQueue from '../components/admin/WicrReviewQueue';
 
 export default function AdminDashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const validTabs = ['overview', 'complaints', 'civic-issues', 'wicr-reviews', 'ai-safety', 'incident-map'];
+  const validTabs = ['overview', 'complaints', 'civic-issues', 'wicr-reviews', 'incident-map'];
   const requestedTab = searchParams.get('tab');
   const initialTab = validTabs.includes(requestedTab) ? requestedTab : 'overview';
 
@@ -343,13 +340,11 @@ export default function AdminDashboard() {
           lastRefreshed={lastRefreshed}
           onRefresh={handleRefresh}
           onExportCsv={handleExportCsv}
-          onViewComplaints={() => handleTabChange('complaints')}
+          onOpenReviews={() => handleTabChange('wicr-reviews')}
           isRefreshing={isRefreshing}
           isExporting={isExporting}
-          civicIssueCount={civicIssues.length}
-          activeBreaches={analytics.activeSlaBreaches || 0}
+          pendingReviewsCount={pendingReviewsCount}
           totalComplaints={complaintsData.total}
-          activeTab={activeTab}
         />
 
         {/* Navigation Tabs */}
@@ -359,35 +354,31 @@ export default function AdminDashboard() {
           counts={{
             complaints: complaintsData.total,
             civicIssues: civicIssues.length,
-            pendingReviews: pendingReviewsCount,
-            hazards: analytics.topSafetyHazards?.length,
             mapPins: mapPins.length
           }}
         />
 
-        {/* ── Tab 1: Operations Overview ────────────────────────── */}
+        {/* ── Tab 1: Overview (Department Board + Recent Status) ── */}
         {activeTab === 'overview' && (
-          <div>
-            {/* KPI Cards Grid */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            {/* 4 Essential Summary Cards */}
             <div className="admin-kpi-grid">
               <KpiCard
                 title="Total Complaints"
-                value={s.total}
-                subtitle="All ingested grievances — Click to View"
+                value={s.total ?? complaintsData.total ?? 0}
+                subtitle="All submitted complaints"
                 icon={Layers}
-                iconBg="rgba(79, 70, 229, 0.12)"
+                iconBg="rgba(79, 70, 229, 0.1)"
                 iconColor="var(--admin-primary)"
-                badgeText="View All →"
-                badgeType="primary"
                 onClick={() => handleTabChange('complaints')}
               />
 
               <KpiCard
-                title="Active Workload"
-                value={s.pending}
-                subtitle="Pending, In Review, Assigned"
+                title="Active / Pending"
+                value={s.pending ?? 0}
+                subtitle="Pending, in review, or assigned"
                 icon={Clock}
-                iconBg="rgba(217, 119, 6, 0.12)"
+                iconBg="rgba(217, 119, 6, 0.1)"
                 iconColor="var(--admin-warning)"
                 onClick={() => {
                   handleFilterChange('status', 'Pending');
@@ -396,67 +387,210 @@ export default function AdminDashboard() {
               />
 
               <KpiCard
-                title="Critical / High Priority"
-                value={s.highPriority}
-                subtitle="High and Critical severity"
+                title="High / Critical"
+                value={s.highPriority ?? 0}
+                subtitle="Requires priority attention"
                 icon={AlertTriangle}
-                iconBg="rgba(220, 38, 38, 0.12)"
+                iconBg="rgba(220, 38, 38, 0.1)"
                 iconColor="var(--admin-danger)"
-                badgeText="Priority Focus"
-                badgeType="danger"
                 onClick={() => {
-                  handleFilterChange('priority', 'Critical');
+                  handleFilterChange('priority', 'High');
                   handleTabChange('complaints');
                 }}
               />
 
               <KpiCard
-                title="Resolved Complaints"
-                value={s.resolved}
-                subtitle="Verified closed issues"
+                title="Resolved"
+                value={s.resolved ?? 0}
+                subtitle="Completed & closed"
                 icon={CheckCircle2}
-                iconBg="rgba(5, 150, 105, 0.12)"
+                iconBg="rgba(5, 150, 105, 0.1)"
                 iconColor="var(--admin-success)"
                 onClick={() => {
                   handleFilterChange('status', 'Resolved');
                   handleTabChange('complaints');
                 }}
               />
-
-              <KpiCard
-                title="Active SLA Breaches"
-                value={analytics.activeSlaBreaches != null ? analytics.activeSlaBreaches : 'N/A'}
-                subtitle="Exceeding 48-hr threshold"
-                icon={Clock}
-                iconBg={analytics.activeSlaBreaches > 0 ? 'rgba(220, 38, 38, 0.12)' : 'rgba(5, 150, 105, 0.12)'}
-                iconColor={analytics.activeSlaBreaches > 0 ? 'var(--admin-danger)' : 'var(--admin-success)'}
-                badgeText={analytics.activeSlaBreaches > 0 ? 'Immediate Action' : 'Compliant'}
-                badgeType={analytics.activeSlaBreaches > 0 ? 'danger' : 'success'}
-              />
-
-              <KpiCard
-                title="Civic Issue Clusters"
-                value={civicIssues.length}
-                subtitle="DFS connected components"
-                icon={GitBranch}
-                iconBg="rgba(2, 132, 199, 0.12)"
-                iconColor="var(--admin-info)"
-                onClick={() => handleTabChange('civic-issues')}
-              />
             </div>
 
-            {/* SLA Performance Cockpit */}
-            <div style={{ marginBottom: '1.5rem' }}>
-              <SlaCockpit analytics={analytics} />
+            {/* Department-Wise Complaints Board */}
+            <div className="admin-card">
+              <div className="admin-card-header" style={{ flexWrap: 'wrap', gap: '0.75rem' }}>
+                <div>
+                  <h2 className="admin-card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <Building2 size={18} style={{ color: 'var(--admin-primary)' }} />
+                    <span>Department-Wise Complaints</span>
+                  </h2>
+                  <p style={{ margin: '0.2rem 0 0', fontSize: '0.82rem', color: 'var(--admin-text-muted)' }}>
+                    Select a department to view and manage its assigned citizen complaints.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => handleTabChange('civic-issues')}
+                >
+                  <GitMerge size={14} />
+                  <span>Merged Issues &amp; Sequences ({civicIssues.length})</span>
+                </button>
+              </div>
+
+              {deptData.length === 0 ? (
+                <p style={{ margin: 0, color: 'var(--admin-text-muted)', fontSize: '0.875rem' }}>
+                  No department assignments recorded yet.
+                </p>
+              ) : (
+                <div className="admin-table-container">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Department</th>
+                        <th>Complaints</th>
+                        <th>Workload Share</th>
+                        <th style={{ textAlign: 'right' }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {deptData.map((dept) => {
+                        const totalCount = s.total || complaintsData.total || 1;
+                        const pct = Math.min(100, Math.round((dept.value / totalCount) * 100));
+                        return (
+                          <tr key={dept.name}>
+                            <td style={{ fontWeight: 600, color: 'var(--admin-text-main)' }}>{dept.name}</td>
+                            <td style={{ fontWeight: 700 }}>{dept.value}</td>
+                            <td style={{ minWidth: 160 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                <div style={{ flex: 1, height: 7, background: '#e2e8f0', borderRadius: 999, overflow: 'hidden' }}>
+                                  <div style={{ width: `${pct}%`, height: '100%', background: 'var(--admin-primary)' }} />
+                                </div>
+                                <span style={{ fontSize: '0.78rem', color: 'var(--admin-text-muted)', minWidth: 36 }}>{pct}%</span>
+                              </div>
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => {
+                                  handleFilterChange('department', dept.name);
+                                  handleTabChange('complaints');
+                                }}
+                              >
+                                <span>View Complaints</span>
+                                <ArrowRight size={13} />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
 
-            {/* Analytics Charts */}
-            <AnalyticsCharts
-              trendData={trendData}
-              priorityData={priorityData}
-              categoryData={categoryData}
-              deptData={deptData}
-            />
+            {/* Recent Complaints with Date, Status & Processing */}
+            <div className="admin-card">
+              <div className="admin-card-header" style={{ flexWrap: 'wrap', gap: '0.75rem' }}>
+                <div>
+                  <h2 className="admin-card-title">Recent Complaints &amp; Processing Status</h2>
+                  <p style={{ margin: '0.2rem 0 0', fontSize: '0.82rem', color: 'var(--admin-text-muted)' }}>
+                    Latest citizen grievances with reported date, assigned department, status, and AI processing state.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => handleTabChange('complaints')}
+                >
+                  <span>Open Full Registry</span>
+                  <ArrowRight size={13} />
+                </button>
+              </div>
+
+              {complaintsData.complaints.length === 0 ? (
+                <p style={{ margin: 0, color: 'var(--admin-text-muted)', fontSize: '0.875rem' }}>
+                  No complaints available yet.
+                </p>
+              ) : (
+                <div className="admin-table-container">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>Complaint</th>
+                        <th>Department</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Processing</th>
+                        <th style={{ textAlign: 'right' }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {complaintsData.complaints.slice(0, 8).map((c) => {
+                        const shortId = (c._id || '').slice(-6);
+                        const statusSlug = (c.status || 'pending').toLowerCase().replace(/\s+/g, '');
+                        return (
+                          <tr key={c._id}>
+                            <td style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--admin-primary)' }}>
+                              #{shortId}
+                            </td>
+                            <td style={{ maxWidth: 280 }}>
+                              <div style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={c.text}>
+                                {c.text}
+                              </div>
+                            </td>
+                            <td>{c.recommendedDepartment || 'Unassigned'}</td>
+                            <td style={{ color: 'var(--admin-text-muted)', whiteSpace: 'nowrap' }}>
+                              {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : 'N/A'}
+                            </td>
+                            <td>
+                              <span className={`admin-badge admin-badge-status-${statusSlug}`}>
+                                {c.status}
+                              </span>
+                            </td>
+                            <td>
+                              {c.processingStatus === 'PROCESSED' ? (
+                                <span className="admin-badge admin-badge-resolved">Processed</span>
+                              ) : c.processingStatus === 'PROCESSING' ? (
+                                <span className="admin-badge admin-badge-inreview" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                  <Loader size={11} className="spinner-icon" /> Processing
+                                </span>
+                              ) : c.processingStatus === 'FAILED' ? (
+                                <span className="admin-badge admin-badge-critical">Failed</span>
+                              ) : (
+                                <span className="admin-badge admin-badge-pending">Pending</span>
+                              )}
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-sm"
+                                  onClick={() => handleOpenDrawer(c)}
+                                >
+                                  <Eye size={13} />
+                                  <span>Details</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-sm"
+                                  onClick={() => setStatusModalComplaint(c)}
+                                >
+                                  <Edit3 size={13} />
+                                  <span>Status</span>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -494,16 +628,7 @@ export default function AdminDashboard() {
           <WicrReviewQueue />
         )}
 
-        {/* ── Tab 4: AI & Safety Intelligence ───────────────────── */}
-        {activeTab === 'ai-safety' && (
-          <AiSafetyIntelligence
-            analytics={analytics}
-            summary={s}
-            categories={categoryData}
-          />
-        )}
-
-        {/* ── Tab 5: Geographic Risk & Incident Map ─────────────── */}
+        {/* ── Tab 4: Incident Map ────────────────────────────────── */}
         {activeTab === 'incident-map' && (
           <IncidentMapSection
             mapPins={mapPins}

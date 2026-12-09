@@ -180,8 +180,14 @@ exports.getComplaints = async (req, res) => {
 
     if (category)   query = query.eq('category', category);
     if (priority)   query = query.eq('priority', priority);
+    if (status)     query = query.eq('status', status);
     if (department) {
-      query = query.or(`department_id.eq."${department}",ml_departments.cs.{"${department}"}`);
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(department);
+      if (isUuid) {
+        query = query.or(`department_id.eq."${department}",ml_departments.cs.{"${department}"}`);
+      } else {
+        query = query.contains('ml_departments', [department]);
+      }
     }
     
     if (search) {
@@ -417,7 +423,9 @@ exports.retryComplaintProcessing = async (req, res) => {
         .from('complaints')
         .update({
           processing_status: 'PENDING',
-          processing_error: null
+          processing_error: null,
+          locked_by: null,
+          lock_expires_at: null
         })
         .eq('id', id)
         .select('*')

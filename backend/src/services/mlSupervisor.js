@@ -218,7 +218,7 @@ function startMLSupervisor(options = {}) {
 
     try {
       mlProcess = spawnFn(customPython, [customScript], {
-        env: { ...process.env, PYTHONUNBUFFERED: '1' }
+        env: { ...process.env, PORT: '5001', PYTHONUNBUFFERED: '1' }
       });
 
       supervisorStatus = 'running';

@@ -136,6 +136,12 @@ async function renewLease(complaintId, workerId) {
  * @returns {Promise<boolean>} true if commit succeeded
  */
 async function commitProcessing(complaintId, workerId, payload) {
+  const isRecoverableRpcError = (msg = '') =>
+    msg.includes('function') ||
+    msg.includes('does not exist') ||
+    msg.includes('COALESCE') ||
+    msg.includes('cannot be matched');
+
   // Try RPC first
   try {
     const { data, error } = await supabase.rpc('commit_complaint_processing', {
@@ -161,11 +167,12 @@ async function commitProcessing(complaintId, workerId, payload) {
       p_civic_issue_id: payload.civic_issue_id || null
     });
     if (!error) return !!data;
-    if (!error.message.includes('function') && !error.message.includes('does not exist')) {
+    if (!isRecoverableRpcError(error.message)) {
       throw error;
     }
+    console.warn(`[Worker] commit_complaint_processing RPC fallback (${error.message})`);
   } catch (rpcErr) {
-    if (rpcErr.message && !rpcErr.message.includes('function') && !rpcErr.message.includes('does not exist')) {
+    if (rpcErr.message && !isRecoverableRpcError(rpcErr.message)) {
       throw rpcErr;
     }
   }
