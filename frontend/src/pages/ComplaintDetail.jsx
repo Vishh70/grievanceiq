@@ -346,9 +346,6 @@ export default function ComplaintDetail() {
                     </p>
                   </div>
                 )}
-                <div className="text-xs text-center mt-2" style={{ background: '#eef2ff', padding: '0.45rem', borderRadius: '6px', color: '#4338ca', fontWeight: 600, border: '1px solid #c7d2fe' }}>
-                  ✨ Analyzed via Gemini Vision & NLP
-                </div>
               </div>
             </div>
 

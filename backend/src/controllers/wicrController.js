@@ -9,6 +9,10 @@
  */
 
 const reviewQueueService = require('../services/reviewQueueService');
+const supabase = require('../config/supabase');
+const civicIssueService = require('../services/civicIssueService');
+const routingService = require('../services/routingService');
+const prerequisiteService = require('../services/prerequisiteRecommendationService');
 
 /**
  * GET /api/wicr/reviews
@@ -75,10 +79,48 @@ exports.resolveReview = async (req, res) => {
       notes: notes ? String(notes).trim() : null
     });
 
+    // Propagate accepted relationships to downstream Civic Issue grouping / causal recommendations
+    let downstreamSync = null;
+    if (action === 'ACCEPT') {
+      try {
+        const { data: decRow } = await supabase
+          .from('wicr_decisions')
+          .select('source_complaint_id, target_complaint_id, relationship_type')
+          .eq('id', id)
+          .single();
+
+        if (decRow) {
+          const { data: pairComplaints } = await supabase
+            .from('complaints')
+            .select('*')
+            .in('id', [decRow.source_complaint_id, decRow.target_complaint_id]);
+
+          if (pairComplaints && pairComplaints.length === 2) {
+            if (decRow.relationship_type === 'Duplicate') {
+              const mergedIssue = await civicIssueService.createOrUpdateCivicIssue(pairComplaints);
+              if (mergedIssue && mergedIssue.id) {
+                await routingService.routeCivicIssue(mergedIssue.id);
+                downstreamSync = { action: 'MERGED_CIVIC_ISSUE', civicIssueId: mergedIssue.id };
+              }
+            } else if (decRow.relationship_type === 'Related') {
+              const issueIds = [...new Set(pairComplaints.map(c => c.civic_issue_id).filter(Boolean))];
+              for (const issueId of issueIds) {
+                await prerequisiteService.generateRecommendations(issueId);
+              }
+              downstreamSync = { action: 'UPDATED_CAUSAL_RECOMMENDATIONS', civicIssueIds: issueIds };
+            }
+          }
+        }
+      } catch (syncErr) {
+        console.warn(`[WicrController] Non-fatal downstream sync warning for decision ${id}:`, syncErr.message);
+      }
+    }
+
     res.status(200).json({
       success: true,
       message: `Review successfully resolved as ${action}.`,
-      result
+      result,
+      downstreamSync
     });
   } catch (err) {
     if (err.status === 409 || err.code === 'REVIEW_ALREADY_RESOLVED') {

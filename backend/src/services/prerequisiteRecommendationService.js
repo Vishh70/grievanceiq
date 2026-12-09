@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const supabase = require('../config/supabase');
-const { detectCycleInEdges } = require('./taskDependencyService');
+const { detectCycleInEdges, addDependency } = require('./taskDependencyService');
 
 // Load Knowledge Graph and Routing Rules
 let civicKnowledge = [];
@@ -45,7 +45,9 @@ function getDepartmentForCategory(category) {
  * Helper to determine category from task or issue.
  */
 function extractCategory(task, issue) {
+  if (task.issue_type) return task.issue_type;
   if (task.category) return task.category;
+  if (issue && issue.primary_category) return issue.primary_category;
   if (issue && issue.category) return issue.category;
   if (task.department_id) {
     for (const [cat, dept] of Object.entries(routingRules.departmentMapping || {})) {
@@ -344,6 +346,35 @@ async function acceptRecommendation(recommendationId, reviewerId, notes = null) 
   });
 
   if (error) {
+    const errMsg = (error.message || '').toLowerCase();
+    if (errMsg.includes('could not find the function') || errMsg.includes('does not exist')) {
+      console.warn(`[PrerequisiteService] accept_dependency_recommendation RPC fallback (${error.message})`);
+      const { data: rec, error: fetchErr } = await supabase
+        .from('task_dependency_recommendations')
+        .select('*')
+        .eq('id', recommendationId)
+        .single();
+      if (fetchErr || !rec) throw new Error(`Recommendation ${recommendationId} not found`);
+      if (rec.status !== 'PENDING') throw new Error(`Recommendation ${recommendationId} is already resolved (status: ${rec.status})`);
+
+      await addDependency(rec.task_id, rec.depends_on_task_id, rec.target_civic_issue_id);
+
+      const nowIso = new Date().toISOString();
+      const { error: updErr } = await supabase
+        .from('task_dependency_recommendations')
+        .update({
+          status: 'ACCEPTED',
+          reviewed_by: reviewerId,
+          reviewer_notes: notes || 'Approved by municipal officer',
+          reviewed_at: nowIso,
+          updated_at: nowIso
+        })
+        .eq('id', recommendationId)
+        .eq('status', 'PENDING');
+      if (updErr) throw new Error(`Failed to update recommendation: ${updErr.message}`);
+
+      return { success: true, recommendation_id: recommendationId, status: 'ACCEPTED', task_id: rec.task_id, depends_on_task_id: rec.depends_on_task_id };
+    }
     throw new Error(`Failed to accept recommendation: ${error.message}`);
   }
 
@@ -365,6 +396,33 @@ async function rejectRecommendation(recommendationId, reviewerId, notes = null) 
   });
 
   if (error) {
+    const errMsg = (error.message || '').toLowerCase();
+    if (errMsg.includes('could not find the function') || errMsg.includes('does not exist')) {
+      console.warn(`[PrerequisiteService] reject_dependency_recommendation RPC fallback (${error.message})`);
+      const { data: rec, error: fetchErr } = await supabase
+        .from('task_dependency_recommendations')
+        .select('*')
+        .eq('id', recommendationId)
+        .single();
+      if (fetchErr || !rec) throw new Error(`Recommendation ${recommendationId} not found`);
+      if (rec.status !== 'PENDING') throw new Error(`Recommendation ${recommendationId} is already resolved (status: ${rec.status})`);
+
+      const nowIso = new Date().toISOString();
+      const { error: updErr } = await supabase
+        .from('task_dependency_recommendations')
+        .update({
+          status: 'REJECTED',
+          reviewed_by: reviewerId,
+          reviewer_notes: notes || 'Rejected by municipal officer',
+          reviewed_at: nowIso,
+          updated_at: nowIso
+        })
+        .eq('id', recommendationId)
+        .eq('status', 'PENDING');
+      if (updErr) throw new Error(`Failed to reject recommendation: ${updErr.message}`);
+
+      return { success: true, recommendation_id: recommendationId, status: 'REJECTED' };
+    }
     throw new Error(`Failed to reject recommendation: ${error.message}`);
   }
 

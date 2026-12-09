@@ -231,6 +231,14 @@ async function routeCivicIssue(civicIssueId) {
   // Phase 6: Automatically create dependencies based on task templates
   await applyDependencyRules(civicIssueId);
 
+  // Also infer candidate prerequisite recommendations (stored as PENDING, never auto-applied)
+  try {
+    const { generateRecommendations } = require('./prerequisiteRecommendationService');
+    await generateRecommendations(civicIssueId);
+  } catch (recErr) {
+    console.warn(`[CivicRouting] Non-fatal recommendation inference warning for ${civicIssueId}:`, recErr.message);
+  }
+
   console.log(`[CivicRouting] Created/Updated ${workstreamsCreated} workstreams`);
   console.log(`[CivicRouting] Created/Updated ${tasksCreated} tasks`);
 

@@ -3,6 +3,7 @@ const {
   analyzeComplaint,
   extractJson,
   getModel,
+  resetQuotaState,
   FALLBACK_RESPONSE
 } = require('../../src/services/aiService');
 
@@ -14,6 +15,7 @@ describe('AI Service Unit Tests (Gemini Triage)', () => {
 
   beforeEach(() => {
     jest.resetModules();
+    resetQuotaState();
     process.env = { ...originalEnv };
     jest.clearAllMocks();
   });
@@ -215,6 +217,47 @@ describe('AI Service Unit Tests (Gemini Triage)', () => {
       expect(result.category).toBe('Electricity');
       expect(result.priority).toBe('Critical');
       expect(result.severityScore).toBe(10);
+    });
+
+    it('activates quota cooldown on 429 without retrying primary model and routes subsequent calls straight to fallback', async () => {
+      process.env.GEMINI_API_KEY = 'valid_key';
+      process.env.GEMINI_MODEL = 'gemini-3.8-flash';
+      process.env.GEMINI_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+      process.env.GEMINI_MAX_RETRIES = '2';
+
+      const mockPrimaryGen = jest.fn().mockRejectedValue(new Error('[429 ] Quota exceeded for metric: generate_content_free_tier_requests'));
+      const mockFallbackGen = jest.fn().mockResolvedValue({
+        response: {
+          text: () => JSON.stringify({
+            category: 'Drainage',
+            priority: 'High',
+            recommendedDepartment: 'Drainage Department',
+            keywords: ['drain', 'flood'],
+            severityScore: 7,
+            safetyHazards: ['Waterlogging'],
+            suggestedAction: 'Clear storm drain'
+          })
+        }
+      });
+
+      GoogleGenerativeAI.mockImplementation(() => ({
+        getGenerativeModel: jest.fn(({ model }) => {
+          if (model === 'gemini-3.8-flash') {
+            return { generateContent: mockPrimaryGen };
+          }
+          return { generateContent: mockFallbackGen };
+        })
+      }));
+
+      const first = await analyzeComplaint('Blocked drain');
+      expect(mockPrimaryGen).toHaveBeenCalledTimes(1); // No retry on 429 quota error
+      expect(mockFallbackGen).toHaveBeenCalledTimes(1);
+      expect(first.category).toBe('Drainage');
+
+      const second = await analyzeComplaint('Another blocked drain');
+      expect(mockPrimaryGen).toHaveBeenCalledTimes(1); // Skipped via cooldown
+      expect(mockFallbackGen).toHaveBeenCalledTimes(2);
+      expect(second.category).toBe('Drainage');
     });
   });
 });

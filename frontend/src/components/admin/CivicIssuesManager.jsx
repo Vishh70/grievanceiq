@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import MunicipalDagViewer from './MunicipalDagViewer';
 
 export default function CivicIssuesManager({
   civicIssues = [],
@@ -702,6 +703,44 @@ export default function CivicIssuesManager({
                       </div>
                     )}
                   </div>
+
+                  {/* Related Civic Issues (Knowledge Graph) */}
+                  {Array.isArray(selectedIssue?.related_issues) && selectedIssue.related_issues.length > 0 && (
+                    <div style={{ padding: '1rem', background: '#f8fafc', borderRadius: 'var(--admin-radius-sm)', border: '1px solid var(--admin-border)' }}>
+                      <h4 style={{ margin: '0 0 0.65rem', fontSize: '0.85rem', fontWeight: 700 }}>
+                        Related Civic Issues via Knowledge Graph ({selectedIssue.related_issues.length})
+                      </h4>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                        {selectedIssue.related_issues.map((rel) => (
+                          <div key={rel.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', background: '#ffffff', padding: '0.55rem 0.75rem', borderRadius: 6, border: '1px solid #e2e8f0' }}>
+                            <div>
+                              <div style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--admin-text-main)' }}>{rel.title}</div>
+                              <div style={{ fontSize: '0.74rem', color: 'var(--admin-text-muted)' }}>
+                                {rel.primary_category} • {rel.priority} • {rel.evidence?.[0]?.reason || 'Related incident'}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => loadIssueDetails(rel.id)}
+                            >
+                              Inspect
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Staged Resolution & Causal Prerequisite Recommendations */}
+                  <MunicipalDagViewer
+                    selectedIssue={selectedIssue}
+                    executionPlan={executionPlan}
+                    allTasks={allTasks}
+                    dependencies={dependencies}
+                    onUpdateTaskStatus={handleUpdateTaskStatus}
+                    onRefreshIssue={() => loadIssueDetails(selectedIssueId)}
+                  />
                 </div>
               )}
             </>

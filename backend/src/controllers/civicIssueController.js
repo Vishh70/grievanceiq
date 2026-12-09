@@ -4,6 +4,7 @@ const routingService = require('../services/routingService');
 const dependencyService = require('../services/taskDependencyService');
 const executionService = require('../services/taskExecutionService');
 const prerequisiteService = require('../services/prerequisiteRecommendationService');
+const civicIssueService = require('../services/civicIssueService');
 
 exports.getCivicIssues = async (req, res) => {
   try {
@@ -86,6 +87,11 @@ exports.getCivicIssueById = async (req, res) => {
 
     if (isAdmin) {
       dto.complaint_ids = issue.complaint_ids;
+      try {
+        dto.related_issues = await civicIssueService.getRelatedCivicIssues(id);
+      } catch (_) {
+        dto.related_issues = [];
+      }
     }
 
     res.json(dto);

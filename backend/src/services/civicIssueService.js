@@ -5,6 +5,8 @@ const relationshipService = require('./relationshipService');
 const knowledgeGraphService = require('./knowledgeGraphService');
 const routingService = require('./routingService');
 const relationshipPersistenceService = require('./relationshipPersistenceService');
+const wicrService = require('./wicrService');
+const reviewQueueService = require('./reviewQueueService');
 
 /**
  * Generates a deterministic title for a Civic Issue based on component complaints.
@@ -247,20 +249,69 @@ async function processCivicIssueGrouping(newComplaint, candidates) {
           }
         }
 
-        edges.push({
-          sourceId: newComplaint.id,
-          targetId: cand.id,
-          relationship: relationshipType,
-          reason: reason
-        });
         if (relationshipType === 'Related' || relationshipType === 'Duplicate') {
-          await relationshipPersistenceService.upsertRelationship(
-            newComplaint.id,
-            cand.id,
-            relationshipType,
-            result.confidence || 0,
-            reason
-          );
+          const rawProb = typeof result.confidence === 'number'
+            ? result.confidence
+            : (result.probabilities?.[relationshipType] ?? 0);
+
+          const wicrDecision = wicrService.evaluateRelationshipDecision(relationshipType, rawProb, {
+            metadata: {
+              reason,
+              sourceComplaintId: newComplaint.id,
+              targetComplaintId: cand.id
+            }
+          });
+
+          const isUuidPair =
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(newComplaint.id)) &&
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(cand.id));
+
+          if (isUuidPair) {
+            try {
+              await reviewQueueService.recordDecision({
+                sourceComplaintId: newComplaint.id,
+                targetComplaintId: cand.id,
+                relationshipType,
+                rawProbability: rawProb,
+                calibratedProbability: wicrDecision.calibratedProbability,
+                isCalibrated: wicrDecision.isCalibrated,
+                expectedLosses: wicrDecision.expectedLosses,
+                costMatrix: wicrDecision.costMatrix,
+                action: wicrDecision.action,
+                routedToReviewReason: wicrDecision.routedToReviewReason,
+                modelVersion: wicrDecision.modelVersion || '1.0',
+                calibrationVersion: wicrDecision.calibrationVersion || '1.0',
+                policyVersion: wicrDecision.policyVersion || '1.0'
+              });
+            } catch (wicrErr) {
+              console.warn(`[CivicIssueService] Non-fatal WICR recordDecision warning (${newComplaint.id} <-> ${cand.id}): ${wicrErr.message}`);
+            }
+          }
+
+          if (wicrDecision.action === 'ACCEPT') {
+            edges.push({
+              sourceId: newComplaint.id,
+              targetId: cand.id,
+              relationship: relationshipType,
+              reason: reason
+            });
+            await relationshipPersistenceService.upsertRelationship(
+              newComplaint.id,
+              cand.id,
+              relationshipType,
+              wicrDecision.calibratedProbability ?? rawProb,
+              reason
+            );
+          } else {
+            console.log(`[WICR] Relationship ${relationshipType} (${newComplaint.id} <-> ${cand.id}) action=${wicrDecision.action} (${wicrDecision.routedToReviewReason || 'min expected loss'})`);
+          }
+        } else {
+          edges.push({
+            sourceId: newComplaint.id,
+            targetId: cand.id,
+            relationship: relationshipType,
+            reason: reason
+          });
         }
       }
     } catch (err) {

@@ -354,6 +354,7 @@ export default function AdminDashboard() {
           counts={{
             complaints: complaintsData.total,
             civicIssues: civicIssues.length,
+            wicrReviews: pendingReviewsCount,
             mapPins: mapPins.length
           }}
         />

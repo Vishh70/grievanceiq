@@ -10,7 +10,18 @@ def run_test():
     data = {"embedding": embedding}
     
     import os
-    secret = os.environ.get('ML_SERVICE_SECRET', 'test_secret')
+    secret = os.environ.get('ML_SERVICE_SECRET')
+    if not secret:
+        env_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '.env'))
+        if os.path.exists(env_path):
+            with open(env_path, 'r', encoding='utf-8') as f:
+                for line in f:
+                    line = line.strip()
+                    if line.startswith('ML_SERVICE_SECRET='):
+                        secret = line.split('=', 1)[1].strip().strip('"').strip("'")
+                        break
+    if not secret:
+        secret = 'test_secret'
     req = urllib.request.Request(
         url,
         data=json.dumps(data).encode('utf-8'),

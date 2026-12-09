@@ -38,6 +38,7 @@ supabase/.temp/
 .temp/
 supabase/.temp/
 
-# Local benchmark and audit outputs
+# Local benchmark, backup, and audit outputs
 backend/*_audit_results.json
 backend/*_verification.json
+backend/data/backups/

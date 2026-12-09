@@ -19,6 +19,28 @@ const getModel = (overrideModel = null) => {
   return genAI.getGenerativeModel({ model: modelId });
 };
 
+const quotaCooldownUntil = new Map();
+const DEFAULT_QUOTA_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes
+const DEFAULT_REQUEST_TIMEOUT_MS = 12000;
+
+function resetQuotaState() {
+  quotaCooldownUntil.clear();
+}
+
+const isQuotaExhaustedError = (err) => {
+  if (!err) return false;
+  const msg = (err.message || '').toLowerCase();
+  const status = err.status || '';
+  return (
+    status === 429 ||
+    msg.includes('429') ||
+    msg.includes('quota exceeded') ||
+    msg.includes('generate_content_free_tier_requests') ||
+    msg.includes('resource_exhausted') ||
+    msg.includes('rate limit')
+  );
+};
+
 /**
  * Checks if an error is a transient Google Gemini error (503 Service Unavailable / 429 Rate Limit / demand spikes).
  */
@@ -26,43 +48,81 @@ const isTransientError = (err) => {
   if (!err) return false;
   const msg = (err.message || '').toLowerCase();
   const status = err.status || '';
-  return msg.includes('503') || msg.includes('high demand') || msg.includes('temporarily') || msg.includes('rate limit') || msg.includes('429') || status === 503 || status === 429;
+  return (
+    isQuotaExhaustedError(err) ||
+    msg.includes('503') ||
+    msg.includes('high demand') ||
+    msg.includes('temporarily') ||
+    msg.includes('timeout') ||
+    msg.includes('timed out') ||
+    status === 503
+  );
 };
 
+async function generateWithTimeout(model, contentPayload, timeoutMs) {
+  let timer = null;
+  try {
+    const timeoutPromise = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error(`Gemini request timed out after ${timeoutMs}ms`));
+      }, timeoutMs);
+      if (timer.unref) timer.unref();
+    });
+    return await Promise.race([model.generateContent(contentPayload), timeoutPromise]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /**
- * Executes content generation with bounded retries on transient errors and automatic fallback to an alternative model.
+ * Executes content generation with quota-aware circuit breaking, bounded retries on transient errors,
+ * request timeouts, and automatic fallback to an alternative model.
  */
 async function generateWithRetryAndFallback(contentPayload) {
   const primaryId = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
   const fallbackId = process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite';
   const maxRetries = parseInt(process.env.GEMINI_MAX_RETRIES || '1', 10);
+  const timeoutMs = parseInt(process.env.GEMINI_TIMEOUT_MS || String(DEFAULT_REQUEST_TIMEOUT_MS), 10);
 
   let primaryErr = null;
+  const primaryCooldown = quotaCooldownUntil.get(primaryId) || 0;
+  const primaryInCooldown = fallbackId && fallbackId !== primaryId && Date.now() < primaryCooldown;
 
-  // 1. Attempt primary model with bounded retry for transient errors
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      const model = getModel(primaryId);
-      const result = await model.generateContent(contentPayload);
-      return { result, modelUsed: primaryId };
-    } catch (err) {
-      primaryErr = err;
-      if (isTransientError(err) && attempt < maxRetries) {
-        const delayMs = (attempt + 1) * 1000;
-        console.warn(`[Gemini] Transient error on ${primaryId} (attempt ${attempt + 1}/${maxRetries + 1}). Retrying in ${delayMs}ms...`);
-        await new Promise(r => setTimeout(r, delayMs));
-        continue;
+  if (primaryInCooldown) {
+    primaryErr = new Error(`Primary model ${primaryId} is in quota cooldown; routing directly to ${fallbackId}.`);
+  } else {
+    // 1. Attempt primary model with bounded retry ONLY for non-quota transient errors
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const model = getModel(primaryId);
+        const result = await generateWithTimeout(model, contentPayload, timeoutMs);
+        return { result, modelUsed: primaryId };
+      } catch (err) {
+        primaryErr = err;
+        if (isQuotaExhaustedError(err)) {
+          quotaCooldownUntil.set(primaryId, Date.now() + DEFAULT_QUOTA_COOLDOWN_MS);
+          console.warn(`[Gemini] Quota exhausted on ${primaryId}. Activating 10m cooldown and falling back immediately.`);
+          break;
+        }
+        if (isTransientError(err) && attempt < maxRetries) {
+          const delayMs = (attempt + 1) * 1000;
+          console.warn(`[Gemini] Transient error on ${primaryId} (attempt ${attempt + 1}/${maxRetries + 1}). Retrying in ${delayMs}ms...`);
+          await new Promise(r => setTimeout(r, delayMs));
+          continue;
+        }
+        break;
       }
-      break;
     }
   }
 
-  // 2. If primary encountered a transient error (e.g. 503 high demand spike), attempt fallback model
-  if (fallbackId && fallbackId !== primaryId && isTransientError(primaryErr)) {
+  // 2. Attempt fallback model on transient/quota errors
+  if (fallbackId && fallbackId !== primaryId && (primaryInCooldown || isTransientError(primaryErr))) {
     try {
-      console.warn(`[Gemini] Primary model ${primaryId} unavailable (${primaryErr.message}). Attempting fallback to ${fallbackId}...`);
+      if (!primaryInCooldown) {
+        console.warn(`[Gemini] Primary model ${primaryId} unavailable (${primaryErr.message}). Attempting fallback to ${fallbackId}...`);
+      }
       const fallbackModel = getModel(fallbackId);
-      const result = await fallbackModel.generateContent(contentPayload);
+      const result = await generateWithTimeout(fallbackModel, contentPayload, timeoutMs);
       console.log(`[Gemini] Successfully recovered triage generation using fallback model: ${fallbackId}`);
       return { result, modelUsed: fallbackId };
     } catch (fbErr) {
@@ -172,6 +232,8 @@ module.exports = {
   getModel,
   generateWithRetryAndFallback,
   isTransientError,
+  isQuotaExhaustedError,
+  resetQuotaState,
   FALLBACK_RESPONSE
 };
 

@@ -86,8 +86,10 @@ class ReviewQueueService {
         query = query.eq('relationship_type', options.relationshipType);
       }
 
-      if (options.department && options.department !== 'ALL') {
-        query = query.or(`source_department.eq.${options.department},target_department.eq.${options.department}`);
+      const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const filterDept = options.department && options.department !== 'ALL' ? String(options.department).trim() : null;
+      if (filterDept && UUID_RE.test(filterDept)) {
+        query = query.or(`source_department.eq.${filterDept},target_department.eq.${filterDept}`);
       }
 
       if (options.search && options.search.trim()) {
@@ -105,9 +107,45 @@ class ReviewQueueService {
         throw new Error(`Failed to fetch pending reviews: ${error.message}`);
       }
 
+      let reviews = data || [];
+
+      // Enrich display department names from ml_departments when complaints.department_id is null
+      if (reviews.length > 0) {
+        try {
+          const compIds = [...new Set(reviews.flatMap(r => [r.source_complaint_id, r.target_complaint_id]).filter(Boolean))];
+          if (compIds.length > 0) {
+            const { data: compDepts } = await supabase
+              .from('complaints')
+              .select('id, ml_departments, category')
+              .in('id', compIds);
+            if (Array.isArray(compDepts)) {
+              const deptMap = new Map(compDepts.map(c => [
+                c.id,
+                (Array.isArray(c.ml_departments) && c.ml_departments[0]) || c.category || null
+              ]));
+              reviews = reviews.map(r => ({
+                ...r,
+                source_department: r.source_department || deptMap.get(r.source_complaint_id) || null,
+                target_department: r.target_department || deptMap.get(r.target_complaint_id) || null
+              }));
+            }
+          }
+        } catch (_) {
+          // Non-fatal enrichment fallback
+        }
+      }
+
+      if (filterDept && !UUID_RE.test(filterDept)) {
+        const deptLower = filterDept.toLowerCase();
+        reviews = reviews.filter(r =>
+          (r.source_department && r.source_department.toLowerCase().includes(deptLower)) ||
+          (r.target_department && r.target_department.toLowerCase().includes(deptLower))
+        );
+      }
+
       return {
-        reviews: data || [],
-        total: count != null ? count : (data ? data.length : 0),
+        reviews,
+        total: filterDept && !UUID_RE.test(filterDept) ? reviews.length : (count != null ? count : reviews.length),
         limit,
         offset
       };
@@ -156,6 +194,11 @@ class ReviewQueueService {
           conflictErr.code = 'REVIEW_ALREADY_RESOLVED';
           throw conflictErr;
         }
+        const errLower = (error.message || '').toLowerCase();
+        if (errLower.includes('does not exist')) {
+          console.warn(`[ReviewQueueService] resolve_wicr_review RPC fallback (${error.message})`);
+          return await this._resolveReviewFallback({ decisionId, reviewerId, action, notes });
+        }
         console.error(`[ReviewQueueService] Error resolving review ${decisionId}:`, error.message);
         throw new Error(`Failed to resolve review: ${error.message}`);
       }
@@ -165,6 +208,119 @@ class ReviewQueueService {
       console.error(`[ReviewQueueService] Exception resolving review:`, err.message);
       throw err;
     }
+  }
+
+  async _resolveReviewFallback({ decisionId, reviewerId, action, notes }) {
+    const { data: decision, error: fetchErr } = await supabase
+      .from('wicr_decisions')
+      .select('*')
+      .eq('id', decisionId)
+      .single();
+
+    if (fetchErr || !decision) {
+      const notFoundErr = new Error(`WICR decision ${decisionId} not found`);
+      notFoundErr.status = 404;
+      throw notFoundErr;
+    }
+
+    if (decision.review_status !== 'PENDING') {
+      const conflictErr = new Error('Conflict: This decision has already been resolved by another reviewer.');
+      conflictErr.status = 409;
+      conflictErr.code = 'REVIEW_ALREADY_RESOLVED';
+      throw conflictErr;
+    }
+
+    const newStatus = action === 'ACCEPT' ? 'RESOLVED_ACCEPT' : 'RESOLVED_REJECT';
+    const nowIso = new Date().toISOString();
+
+    const { data: updatedRows, error: updErr } = await supabase
+      .from('wicr_decisions')
+      .update({
+        review_status: newStatus,
+        reviewer_id: reviewerId,
+        reviewer_notes: notes,
+        reviewed_at: nowIso,
+        updated_at: nowIso
+      })
+      .eq('id', decisionId)
+      .eq('review_status', 'PENDING')
+      .select('*');
+
+    if (updErr) {
+      throw new Error(`Failed to update WICR decision: ${updErr.message}`);
+    }
+    if (!updatedRows || updatedRows.length === 0) {
+      const conflictErr = new Error('Conflict: This decision has already been resolved by another reviewer.');
+      conflictErr.status = 409;
+      conflictErr.code = 'REVIEW_ALREADY_RESOLVED';
+      throw conflictErr;
+    }
+
+    let actorEmail = 'system';
+    let actorRole = 'system';
+    try {
+      const { data: reviewer } = await supabase
+        .from('users')
+        .select('email, role')
+        .eq('id', reviewerId)
+        .single();
+      if (reviewer) {
+        actorEmail = reviewer.email || 'system';
+        actorRole = reviewer.role || 'system';
+      }
+    } catch (_) {}
+
+    await supabase.from('wicr_review_events').insert({
+      decision_id: decisionId,
+      event_type: newStatus,
+      previous_status: 'PENDING',
+      new_status: newStatus,
+      action,
+      actor_id: reviewerId,
+      actor_email: actorEmail,
+      actor_role: actorRole,
+      notes,
+      metadata: {
+        relationship_type: decision.relationship_type,
+        raw_probability: decision.raw_probability,
+        calibrated_probability: decision.calibrated_probability,
+        resolved_at: nowIso
+      }
+    });
+
+    const [vSrc, vTgt] = decision.source_complaint_id < decision.target_complaint_id
+      ? [decision.source_complaint_id, decision.target_complaint_id]
+      : [decision.target_complaint_id, decision.source_complaint_id];
+
+    if (action === 'ACCEPT' && ['Duplicate', 'Related'].includes(decision.relationship_type)) {
+      await supabase
+        .from('complaint_relationships')
+        .upsert(
+          {
+            source_complaint_id: vSrc,
+            target_complaint_id: vTgt,
+            relationship_type: decision.relationship_type,
+            confidence: decision.calibrated_probability ?? decision.raw_probability,
+            reason: `Human verified via WICR Review Queue: ${notes || 'Approved by reviewer'}`
+          },
+          { onConflict: 'source_complaint_id, target_complaint_id' }
+        );
+    } else if (action === 'REJECT') {
+      await supabase
+        .from('complaint_relationships')
+        .delete()
+        .eq('source_complaint_id', vSrc)
+        .eq('target_complaint_id', vTgt);
+    }
+
+    return {
+      success: true,
+      decision_id: decisionId,
+      resolved_action: action,
+      review_status: newStatus,
+      reviewer_id: reviewerId,
+      resolved_at: nowIso
+    };
   }
 
   /**

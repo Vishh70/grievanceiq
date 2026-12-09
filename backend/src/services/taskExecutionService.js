@@ -143,13 +143,88 @@ async function verifyTask(taskId, verifierId, userEmail, notes, evidence = {}) {
 async function verifyCivicIssue(civicIssueId, verifierId, notes = null) {
   if (!civicIssueId) throw new Error('Civic Issue ID is required');
 
+  const resolvedNotes = notes || 'Verified resolution by municipal inspection';
   const { data, error } = await supabase.rpc('verify_civic_issue_resolution', {
     p_civic_issue_id: civicIssueId,
     p_verifier_id: verifierId,
-    p_notes: notes || 'Verified resolution by municipal inspection'
+    p_notes: resolvedNotes
   });
 
   if (error) {
+    const errMsg = (error.message || '').toLowerCase();
+    if (errMsg.includes('could not find the function') || errMsg.includes('does not exist')) {
+      console.warn(`[TaskExecutionService] verify_civic_issue_resolution RPC fallback (${error.message})`);
+      const { data: issue, error: issueErr } = await supabase
+        .from('civic_issues')
+        .select('id')
+        .eq('id', civicIssueId)
+        .single();
+      if (issueErr || !issue) throw new Error(`Civic Issue ${civicIssueId} not found`);
+
+      const { data: tasks, error: tasksErr } = await supabase
+        .from('tasks')
+        .select('id, status')
+        .eq('civic_issue_id', civicIssueId);
+      if (tasksErr) throw new Error(`Failed to fetch tasks: ${tasksErr.message}`);
+      if (!tasks || tasks.length === 0) throw new Error(`Civic Issue ${civicIssueId} has no tasks to verify`);
+
+      const incompleteCount = tasks.filter(t => !['COMPLETED', 'VERIFIED', 'CANCELLED'].includes(t.status)).length;
+      if (incompleteCount > 0) {
+        throw new Error(`Cannot verify Civic Issue resolution. ${incompleteCount} incomplete task(s) remain across departments`);
+      }
+
+      const nowIso = new Date().toISOString();
+      await supabase
+        .from('tasks')
+        .update({
+          status: 'VERIFIED',
+          verified_at: nowIso,
+          verified_by: verifierId,
+          verification_notes: resolvedNotes,
+          updated_at: nowIso
+        })
+        .eq('civic_issue_id', civicIssueId)
+        .eq('status', 'COMPLETED');
+
+      await supabase
+        .from('workstreams')
+        .update({ status: 'COMPLETED', updated_at: nowIso })
+        .eq('civic_issue_id', civicIssueId)
+        .neq('status', 'CANCELLED');
+
+      const { error: issueUpdErr } = await supabase
+        .from('civic_issues')
+        .update({
+          status: 'VERIFIED',
+          resolved_at: nowIso,
+          verified_at: nowIso,
+          verified_by: verifierId,
+          verification_notes: resolvedNotes,
+          updated_at: nowIso
+        })
+        .eq('id', civicIssueId);
+
+      if (issueUpdErr) {
+        await supabase
+          .from('civic_issues')
+          .update({ status: 'VERIFIED', updated_at: nowIso })
+          .eq('id', civicIssueId);
+      }
+
+      await supabase
+        .from('complaints')
+        .update({ status: 'Resolved', updated_at: nowIso })
+        .eq('civic_issue_id', civicIssueId);
+
+      return {
+        success: true,
+        civic_issue_id: civicIssueId,
+        status: 'VERIFIED',
+        verified_by: verifierId,
+        verified_at: nowIso,
+        notes: resolvedNotes
+      };
+    }
     throw new Error(`Failed to verify Civic Issue resolution: ${error.message}`);
   }
 

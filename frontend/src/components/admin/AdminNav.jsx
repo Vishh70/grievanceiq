@@ -1,6 +1,6 @@
 // src/components/admin/AdminNav.jsx
 import React from 'react';
-import { LayoutDashboard, FileText, GitMerge, MapPin } from 'lucide-react';
+import { LayoutDashboard, FileText, GitMerge, MapPin, Scale } from 'lucide-react';
 
 export default function AdminNav({ activeTab, onChangeTab, counts = {} }) {
   const tabs = [
@@ -18,6 +18,13 @@ export default function AdminNav({ activeTab, onChangeTab, counts = {} }) {
       ariaLabel: 'Merged Issues and Department Workflow',
       icon: GitMerge,
       count: counts.civicIssues
+    },
+    {
+      id: 'wicr-reviews',
+      label: 'Human Verification',
+      ariaLabel: 'Human Verification',
+      icon: Scale,
+      count: counts.wicrReviews
     },
     {
       id: 'incident-map',
