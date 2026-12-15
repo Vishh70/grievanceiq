@@ -220,7 +220,7 @@ describe('Worker Lease Acquisition & Idempotency (Phase 1)', () => {
   });
 
   it('records failure and releases lease when pipeline throws', async () => {
-    analyzeComplaint.mockRejectedValue(new Error('Gemini API rate limit exceeded'));
+    analyzeComplaint.mockRejectedValue(new Error('Self-hosted ML triage service unavailable'));
 
     await expect(processComplaintLogic({
       complaintId: 'test-complaint-uuid-1234',

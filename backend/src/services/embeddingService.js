@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 // Ensure Windows native dependencies are accessible if running on win32
 if (process.platform === 'win32') {
@@ -14,23 +15,59 @@ if (process.platform === 'win32') {
   }
 }
 
-// We use @xenova/transformers to load the MiniLM embedding model.
+const PINNED_MODEL_ID = 'Xenova/all-MiniLM-L6-v2';
+const EMBEDDING_MODEL_VERSION = process.env.EMBEDDING_MODEL_VERSION || 'minilm-l6-v2-v1';
+const PINNED_MODEL_ARTIFACTS = Object.freeze({
+  modelId: PINNED_MODEL_ID,
+  revision: 'main',
+  quantizedOnnxRelativePath: 'Xenova/all-MiniLM-L6-v2/onnx/model_quantized.onnx',
+  quantizedOnnxSha256: 'AFDB6F1A0E45B715D0BB9B11772F032C399BABD23BFC31FED1C170AFC848BDB1',
+  quantizedOnnxBytes: 22972370,
+  tokenizerRelativePath: 'Xenova/all-MiniLM-L6-v2/tokenizer.json',
+  tokenizerSha256: 'DA0E79933B9ED51798A3AE27893D3C5FA4A201126CEF75586296DF9B4D2C62A0'
+});
 
 // Helper for dynamic import that works in standard Node, bundlers, and Jest VM environments
 const dynamicImport = new Function('specifier', 'return import(specifier)');
 
 let extractorPromise = null;
 
+function resolveCachedArtifactPath(relativePath) {
+  const candidates = [
+    process.env.TRANSFORMERS_CACHE ? path.resolve(process.env.TRANSFORMERS_CACHE, relativePath) : null,
+    path.resolve(__dirname, '../../node_modules/@xenova/transformers/.cache', relativePath)
+  ].filter(Boolean);
+  return candidates.find(p => fs.existsSync(p)) || null;
+}
+
 /**
- * Lazily loads and caches the Transformers.js feature extraction pipeline.
- * Uses the Xenova/all-MiniLM-L6-v2 pretrained model.
+ * Verifies local pinned MiniLM ONNX model weights checksum if cached on disk.
+ * Ensures reproducible self-hosted execution without external inference calls.
+ */
+function verifyPinnedLocalArtifacts() {
+  const onnxPath = resolveCachedArtifactPath(PINNED_MODEL_ARTIFACTS.quantizedOnnxRelativePath);
+  if (!onnxPath) {
+    return { present: false, verified: false, path: null };
+  }
+  const actualSha = crypto
+    .createHash('sha256')
+    .update(fs.readFileSync(onnxPath))
+    .digest('hex')
+    .toUpperCase();
+  const verified = actualSha === PINNED_MODEL_ARTIFACTS.quantizedOnnxSha256;
+  return { present: true, verified, path: onnxPath, actualSha };
+}
+
+/**
+ * Lazily loads and caches the local self-hosted Transformers.js feature extraction pipeline.
+ * Uses the Xenova/all-MiniLM-L6-v2 quantized ONNX model (Phase 3 compatibility preserved).
+ * Hosted Hugging Face inference endpoints are permanently removed; citizen text never leaves the host.
  */
 async function getExtractor() {
   if (!extractorPromise) {
     extractorPromise = (async () => {
-      // In Jest environments, we completely bypass the real Xenova runtime 
-      // to avoid background thread teardown races with --experimental-vm-modules.
-      // A separate smoke test will verify the real ONNX runtime.
+      // In Jest environments, bypass the native Xenova runtime to avoid background thread
+      // teardown races with --experimental-vm-modules unless USE_REAL_MODEL=true.
       if (process.env.NODE_ENV === 'test' && process.env.USE_REAL_MODEL !== 'true') {
         return async (text) => {
           if (!text || typeof text !== 'string' || text.trim().length === 0) {
@@ -50,8 +87,23 @@ async function getExtractor() {
       }
 
       try {
+        const verification = verifyPinnedLocalArtifacts();
+        if (verification.present && !verification.verified) {
+          throw new Error(
+            `Pinned MiniLM ONNX checksum mismatch (expected ${PINNED_MODEL_ARTIFACTS.quantizedOnnxSha256}, got ${verification.actualSha})`
+          );
+        }
+
         const transformers = await dynamicImport('@xenova/transformers');
-        return await transformers.pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2');
+        if (transformers.env) {
+          // Enforce local-only execution when cached artifacts exist or remote download is disabled
+          const allowBootstrapDownload = process.env.ALLOW_MODEL_DOWNLOAD !== 'false' && !verification.present;
+          transformers.env.allowRemoteModels = allowBootstrapDownload;
+          transformers.env.allowLocalModels = true;
+        }
+        return await transformers.pipeline('feature-extraction', PINNED_MODEL_ID, {
+          quantized: true
+        });
       } catch (err) {
         extractorPromise = null; // Prevent caching a failed initialization
         throw err;
@@ -62,17 +114,11 @@ async function getExtractor() {
 }
 
 /**
- * Default official Hugging Face Router endpoint for feature extraction
- */
-const DEFAULT_HF_ROUTER_URL = 'https://router.huggingface.co/hf-inference/models/sentence-transformers/all-MiniLM-L6-v2/pipeline/feature-extraction';
-
-/**
  * Validates and normalizes an embedding vector.
  * Enforces 384 dimensions and finite numbers.
  */
 function validateAndNormalizeEmbedding(vector) {
   let target = vector;
-  // If wrapped in batch dimension [[...]], extract first item
   if (Array.isArray(target) && target.length === 1 && Array.isArray(target[0])) {
     target = target[0];
   }
@@ -109,56 +155,17 @@ function validateAndNormalizeEmbedding(vector) {
 }
 
 /**
- * Generates a 384-dimensional dense semantic embedding vector for the given text.
- * Uses mean pooling and L2 normalization.
- * 
+ * Generates a 384-dimensional dense semantic embedding vector for the given text
+ * strictly using the self-hosted local ONNX runtime (Xenova/all-MiniLM-L6-v2).
+ *
  * @param {string} text - Input text to embed
- * @returns {Promise<number[]>} - Array of floating point numbers
+ * @returns {Promise<number[]>} - L2-normalized 384-d float array
  */
 async function generateEmbedding(text) {
   if (!text || typeof text !== 'string' || text.trim().length === 0) {
     return [];
   }
 
-  const isProduction = process.env.NODE_ENV === 'production';
-  const hfToken = process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY || process.env.HF_API_KEY;
-  const allowLocal = process.env.ALLOW_LOCAL_EMBEDDING === 'true';
-
-  // Use HuggingFace Inference API in production or when HF_TOKEN is explicitly configured
-    if (hfToken) {
-      const endpoint = process.env.HF_EMBEDDING_URL || DEFAULT_HF_ROUTER_URL;
-      const timeoutMs = parseInt(process.env.HF_TIMEOUT_MS || '10000', 10);
-      const fetchFn = global.fetch || require('node-fetch');
-
-      let response;
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
-      try {
-        response = await fetchFn(endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${hfToken}`
-          },
-          body: JSON.stringify({ inputs: text.trim() }),
-          signal: controller.signal
-        });
-
-        if (response && response.ok) {
-          const data = await response.json();
-          return validateAndNormalizeEmbedding(data);
-        } else if (response) {
-          console.warn(`[Embedding] Hugging Face Router returned HTTP ${response.status}. Falling back to local extractor...`);
-        }
-      } catch (hfErr) {
-        console.warn(`[Embedding] Hugging Face Router call failed (${hfErr.message}). Falling back to local extractor...`);
-      } finally {
-        clearTimeout(timeoutId);
-      }
-    }
-
-  // Local / Development / Test embedding extraction using @xenova/transformers
   try {
     const extractor = await getExtractor();
     const output = await extractor(text.trim(), {
@@ -178,18 +185,18 @@ async function generateEmbedding(text) {
     }
     return validateAndNormalizeEmbedding(array);
   } catch (error) {
-    console.error('Error generating embedding with Xenova/all-MiniLM-L6-v2:', error.message);
+    console.error('Error generating local ONNX embedding with Xenova/all-MiniLM-L6-v2:', error.message);
     throw error;
   }
 }
 
 /**
  * Calculates the cosine similarity between two numerical vectors.
- * 
- * Formula: (A · B) / (||A|| * ||B||)
- * 
- * @param {number[]} vectorA 
- * @param {number[]} vectorB 
+ *
+ * Formula: (A . B) / (||A|| * ||B||)
+ *
+ * @param {number[]} vectorA
+ * @param {number[]} vectorB
  * @returns {number} Cosine similarity score between -1 and 1 (or 0 for invalid inputs)
  */
 function cosineSimilarity(vectorA, vectorB) {
@@ -227,20 +234,21 @@ function cosineSimilarity(vectorA, vectorB) {
   }
 
   const similarity = dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
-  
-  // Guard against slight floating point inaccuracies exceeding [-1, 1]
   return Math.max(-1, Math.min(1, similarity));
 }
 
 /**
- * Validates required production configuration and reports embedding readiness.
+ * Reports local self-hosted embedding readiness without external AI API dependencies.
  */
 function checkEmbeddingHealth() {
-  const hfToken = process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY || process.env.HF_API_KEY;
-  if (hfToken) {
-    return { status: 'ready', provider: 'huggingface' };
-  }
-  return { status: 'ready', provider: 'local' };
+  const verification = verifyPinnedLocalArtifacts();
+  return {
+    status: verification.present && !verification.verified ? 'degraded' : 'ready',
+    provider: 'local-onnx',
+    model: PINNED_MODEL_ID,
+    modelVersion: EMBEDDING_MODEL_VERSION,
+    artifactVerified: verification.verified
+  };
 }
 
 async function disposeExtractor() {
@@ -263,6 +271,9 @@ module.exports = {
   getExtractor,
   disposeExtractor,
   checkEmbeddingHealth,
+  verifyPinnedLocalArtifacts,
   validateAndNormalizeEmbedding,
-  DEFAULT_HF_ROUTER_URL
+  PINNED_MODEL_ID,
+  EMBEDDING_MODEL_VERSION,
+  PINNED_MODEL_ARTIFACTS
 };

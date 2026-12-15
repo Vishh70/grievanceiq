@@ -106,7 +106,10 @@ async function run() {
 
       let aiData = null;
       if (flags.missingAi) {
-        aiData = await analyzeComplaint(row.description || row.title || '');
+        aiData = await analyzeComplaint(row.description || row.title || '', null, null, {
+          embedding: Array.isArray(emb) && emb.length === 384 ? emb : undefined,
+          metadata: { upvotes: row.upvotes || 0 }
+        });
         if (!row.category || row.category === 'Other') {
           updateFields.category = (mlPred.issueTypes && mlPred.issueTypes[0]) || aiData.category || 'Other';
         }

@@ -18,7 +18,26 @@
 | **Supabase PostgreSQL** | Live counts: `users=17`, `complaints=67`, `civic_issues=67`, `workstreams=49`, `tasks=131`, `wicr_decisions=20`, `wicr_review_events=30`. **6 complaints with `image_base64` occupy `10,168,232` bytes (~1.69 MB/image average).** | **500 MB** PostgreSQL storage, **1 GB** object storage. Storing raw uncompressed base64 images would exhaust 500 MB at ~300 images. |
 | **Vercel Frontend** | `https://grievanceiq-app.vercel.app` HTTP `200` in `81ms` (`X-Vercel-Cache: HIT`). | Static SPA (no sleep); `/api/*` rewrite subject to proxy & Render upstream timeouts (client Axios timeout `45,000ms`). |
 
-**Local Benchmark Environment (for transparency):** Windows 11 x64, Intel Core i5-1135G7 (4C/8T), 7.75 GB RAM (2.09 GB free), Node `v26.14.0`, Python `3.11.9` (`backend/.venv` & `benchmarks/.venv`). Docker was not installed (`NOT_FOUND`); resource-constrained simulations used Node `--max-old-space-size=384`, `UV_THREADPOOL_SIZE=1`, `OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, and single-threaded ONNX Runtime (`intra_op_num_threads=1`, `enable_cpu_mem_arena=False`).
+**Local Benchmark Environment & Caveats (Phase 3 Audit Clarifications):**
+- Measured locally on **Windows 11 x64**, Intel Core i5-1135G7 (4C/8T), 7.75 GB RAM, Node `v26.14.0`, Python `3.11.9` (`backend/.venv`) / `3.12+` (`benchmarks/.venv`, pinned in [benchmarks/requirements.txt](file:///v:/grievanceiq/grievanceiq/benchmarks/requirements.txt)).
+- Docker was not installed locally (`NOT_FOUND`); constrained runs used Node `--max-old-space-size=384`, `UV_THREADPOOL_SIZE=1`, `OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, and single-threaded ONNX Runtime (`intra_op_num_threads=1`, `enable_cpu_mem_arena=False`).
+- **Critical Interpretation Caveats (Added in Phase 3):**
+  1. **Actual Render free-tier feasibility remains unverified.** The `322.13 MB steady / 389.55 MB peak` Python runtime result was measured in a local Windows process (`WorkingSetSize` / `PeakWorkingSetSize`), not inside a Linux cgroup-limited 512 MB Render container under HTTP/worker load.
+  2. **Simulated single-thread execution is not equivalent to Linux CPU/RAM throttling.** Windows local runs with `intra_op_num_threads=1` and `--max-old-space-size=384` do not replicate Render's `~0.1 vCPU` CFS quota, Linux `glibc` allocator arena behavior, or OOM killer behavior. Benchmark scripts now include POSIX `/proc/self/status` + `resource.getrusage()` memory tracking for Linux verification.
+  3. **Co-location Exercise vs. Valid Classifier Evaluation:** Passing `E5-Small` embeddings into MiniLM-trained `LogisticRegression` classifiers in `bench_python_sentencepiece_arch.py` was strictly a **process memory and co-location loading exercise**, NOT a valid classification accuracy evaluation (`all-MiniLM-L6-v2` and `multilingual-e5-small` inhabit incompatible vector spaces). Downstream classifier retraining happens in Phase 4.
+  4. **Small Multilingual Fixture Caveat:** The `1.0000 Recall@1` result was measured across only **48 synthetic non-English queries spanning 8 incident clusters** (`multilingual_civic_benchmark.json`). It indicates strong cross-lingual capacity rather than general real-world accuracy.
+  5. **Preliminary Vision Fixture Caveat:** Vision benchmarks used **synthetic PIL/SVG-style generated civic images** and are preliminary screening results only; real citizen photography varies significantly in lighting, clutter, and camera geometry.
+
+### 1.2 Evaluated Model Provenance, Revisions, Checksums & Tokenizer Parity
+
+| Model / Artifact | Upstream Source & License | Cached Artifact File (`onnx` / `bpe`) | Size (Bytes) | SHA-256 Checksum | Tokenizer / Compatibility Notes |
+| :--- | :--- | :--- | ---: | :--- | :--- |
+| **`Xenova/all-MiniLM-L6-v2`** (quantized int8) | Hugging Face (`Xenova/all-MiniLM-L6-v2`, `main`, Apache-2.0) | `onnx/model_quantized.onnx` | `22,972,370` | `AFDB6F1A0E45B715D0BB9B11772F032C399BABD23BFC31FED1C170AFC848BDB1` | WordPiece `tokenizer.json` (`DA0E7993...`, `711,661` bytes). Mean pooling + L2 norm (`384-d`). Active in Phase 3. |
+| **`Xenova/multilingual-e5-small`** (quantized int8) | Hugging Face (`Xenova/multilingual-e5-small`, `main`, MIT) | `onnx/model_quantized.onnx` | `118,308,185` | `F80102D3F2A1229F387D3C81909990D8945513E347B0EAB049F7DE3C6F98C193` | `sentencepiece.bpe.model` (`CFC8146A...`, `5,069,051` bytes). Fairseq offset mapping (`<s>=0`, `<pad>=1`, `</s>=2`, `<unk>=3`, non-unk `id+1`) verified **4/4 exact token ID parity** against `tokenizer.json` (`0B44A9D7...`). |
+| **`Xenova/paraphrase-multilingual-MiniLM-L12-v2`** | Hugging Face (`Xenova/...`, `main`, Apache-2.0) | `onnx/model_quantized.onnx` | `118,308,126` | `66FC00F5F29AFCAFF34092E1BDD20008CA3918265A82FB9695A551E510CC4EBC` | 250k XLM-R SentencePiece (`384-d`). Lower Marathi score (`0.75`) in screening fixture. |
+| **`EfficientNet-Lite0`** | ONNX Model Zoo (`efficientnet_lite0_Opset16.onnx`, Apache-2.0) | `efficientnet_lite0_Opset16.onnx` | `18,560,054` | `A47A9C2EA3138AC6E2EAB81BCDAB28F063616034924A882747F1AD8BE7BA6530` | `224×224` NCHW ImageNet-normalized RGB input. |
+| **`MobileNetV3-Small`** (int8) | Hugging Face / ONNX export (Apache-2.0) | `mobilenetv3_small_quantized.onnx` | `2,728,398` | `6E575DBE274417C0BE6C0C851B6FD012732D924C3F63A6DFE70F602144783EC8` | `224×224` NCHW input; lower category margin (`0.1512`) on synthetic images. |
+| **`Xenova/clip-vit-base-patch32`** | Hugging Face (`Xenova/clip-vit-base-patch32`, `main`, MIT) | `vision_model_quantized.onnx` + `text_model_quantized.onnx` | `89,117,001` + `64,504,507` | `583FD111...` / `73BAAB85...` | Rejected for 512 MB free tier (`569.84 MB` local Peak RSS combined). |
 
 ---
 
@@ -75,11 +94,16 @@ Scripts: [bench_multilingual.js](file:///v:/grievanceiq/grievanceiq/benchmarks/b
 | **`Xenova/multilingual-e5-small` (Python ORT + `sentencepiece` mmap)** | **384** | **117.67** | **908.2** | **305.80** | **389.55** | **9.82** | **1.0000** | **1.0000** | **1.0000** | **0.8968** |
 
 **Critical Root-Cause Discovery:**
-In Node.js (`@xenova/transformers`) and Python (`tokenizers` loading `tokenizer.json`), parsing the 250,002-token XLM-RoBERTa JSON vocabulary consumes **~250–263 MB RAM alone** and pushes Peak RSS to **720.5 MB (Node)** / **518.4 MB (Python `tokenizers`)** — causing Render 512 MB OOM failure. Switching to `sentencepiece` C++ binary mmap (`sentencepiece.bpe.model`, `5.07 MB`) with single-threaded `onnxruntime` (`enable_cpu_mem_arena=False`) cuts Peak RSS to **389.55 MB** (even with `sklearn` and `EfficientNet-Lite0` loaded!) and achieves **9.82 ms** inference with **100% Recall@1** across all 6 non-English variants.
+- Switching to `sentencepiece` C++ binary mmap (`sentencepiece.bpe.model`, `5.07 MB`) with single-threaded `onnxruntime` (`enable_cpu_mem_arena=False`) reduced local Windows Peak RSS to **`389.55 MB` (`322.13 MB` steady)** while running `E5-Small`, `EfficientNet-Lite0`, and existing `sklearn` models together (`9.82 ms` E5 latency). However:
+  - **100% Recall@1 Caveat:** Measured strictly on **48 synthetic non-English queries across 8 incident clusters** (`multilingual_civic_benchmark.json`).
+  - **Resource Co-location Caveat:** Passing E5 vectors to MiniLM classifiers inside `bench_python_sentencepiece_arch.py` was a memory co-location check only, **not** a valid classifier accuracy test (incompatible vector spaces).
 
 ---
 
 ## 4. Lightweight Vision Models & Perceptual Hashing (Task 4)
+
+> [!NOTE]
+> **Preliminary Synthetic Vision Caveat:** Images used in Phase 2 (`benchmarks/.cache/civic_images/`) were synthetically generated via SVG/`sharp` for initial model/hashing screening. Real citizen-submitted camera images will be evaluated in Phase 5.
 
 Fixture: [generate_civic_images.js](file:///v:/grievanceiq/grievanceiq/benchmarks/fixtures/generate_civic_images.js) (8 civic categories × 5 variants: original, 224×224 resized, q30 WebP compressed, 75% center crop, distinct same-category incident).  
 Scripts: [bench_vision.js](file:///v:/grievanceiq/grievanceiq/benchmarks/bench_vision.js), [bench_python_ort.py](file:///v:/grievanceiq/grievanceiq/benchmarks/bench_python_ort.py).
@@ -100,8 +124,8 @@ Scripts: [bench_vision.js](file:///v:/grievanceiq/grievanceiq/benchmarks/bench_v
 
 ## 5. Architecture Alternatives Comparison (Task 5)
 
-| Architecture | Description | Measured Node Peak RSS | Measured Python Peak RSS | Fits 512 MB Render? | Key Trade-off |
+| Architecture | Description | Measured Node Peak RSS (Local) | Measured Python Peak RSS (Local) | Actual Render Linux Feasibility | Key Trade-off |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| **Arch A** (Current Split) | Node runs text embeddings (`@xenova/transformers`); Python runs classifiers + image ONNX. | **720.53 MB** (`e5-small` JS) | ~180 MB | **NO (Node OOM)** | Duplicate ONNX runtimes; JS 250k tokenizer eats 263 MB heap. |
-| **Arch B** (Centralized ML, `tokenizers` JSON) | Node handles API/BullMQ/image compression/pHash; Python runs E5 + EfficientNet-Lite0 + sklearn. | ~112 MB | **612.71 MB** | **NO (Python OOM)** | `tokenizers` JSON parsing causes 250 MB RAM spike during startup. |
-| **Arch C (Recommended)** (Centralized Python ORT + `sentencepiece` + Bounded Queue + Caching) | Node handles Express/BullMQ/`sharp` WebP compression & pHash/dHash (~112 MB); Python ORT (`threads=1`, `arena=False`) + `sentencepiece` mmap runs E5-Small + EfficientNet-Lite0 + sklearn + severity/hazard/authenticity. | **~112 MB** | **322.13 MB steady / 389.55 MB peak** | **YES (`122.45 MB` headroom)** | Eliminates duplicate ONNX runtime in Node; `122 MB` safety headroom for request buffers. Supports lazy/sequential unloading if headroom narrows. |
+| **Arch A** (Current Split) | Node runs text embeddings (`@xenova/transformers`); Python runs classifiers + image ONNX. | **720.53 MB** (`e5-small` JS) | ~180 MB | **Fails (Node OOM >512 MB)** | Duplicate ONNX runtimes; JS 250k tokenizer eats 263 MB heap. |
+| **Arch B** (Centralized ML, `tokenizers` JSON) | Node handles API/BullMQ/image compression/pHash; Python runs E5 + EfficientNet-Lite0 + sklearn. | ~112 MB | **612.71 MB** | **Fails (Python OOM >512 MB)** | `tokenizers` JSON parsing causes 250 MB RAM spike during startup. |
+| **Arch C (Recommended)** (Centralized Python ORT + `sentencepiece` + Bounded Queue + Caching) | Node handles Express/BullMQ/`sharp` WebP compression & pHash/dHash (~112 MB); Python ORT (`threads=1`, `arena=False`) + `sentencepiece` mmap runs E5-Small + EfficientNet-Lite0 + sklearn + severity/hazard/authenticity. | **~112 MB** | **322.13 MB steady / 389.55 MB peak** | **Unverified on Render Linux** (Local Windows peak has `122.45 MB` margin under 512 MB) | Eliminates duplicate ONNX runtime in Node; supports lazy/sequential unloading if Linux container headroom narrows. |

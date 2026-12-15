@@ -19,7 +19,7 @@ function createApp() {
   } else {
     console.log('[Startup] ✅ Supabase configuration: OK');
   }
-  console.log('[Startup] ✅ AI configuration: OK (Hybrid: Gemini + Local Transformers/Xenova)');
+  console.log('[Startup] ✅ AI configuration: OK (Self-Hosted: Local ONNX MiniLM + Python Triage/ML)');
 
   // ── Middleware ──────────────────────────────────────────────────────────────
   const allowedOrigins = getAllowedOrigins(process.env);
@@ -76,7 +76,7 @@ function createApp() {
       database: 'disconnected',
       environment: process.env.APP_ENV || process.env.NODE_ENV || 'development',
       services: {
-        ai: 'hybrid', // Gemini + Local Transformers
+        ai: 'self-hosted', // Local ONNX MiniLM + Self-Hosted Python Triage/ML
         embedding: embeddingHealth.status,
         embeddingProvider: embeddingHealth.provider,
         relationshipModel: 'unavailable',

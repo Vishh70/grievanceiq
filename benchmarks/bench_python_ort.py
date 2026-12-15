@@ -53,6 +53,28 @@ def get_mem_mb():
                 "rss_mb": round(pmc.WorkingSetSize / (1024 * 1024), 2),
                 "peak_rss_mb": round(pmc.PeakWorkingSetSize / (1024 * 1024), 2),
             }
+    else:
+        rss_kb = hwm_kb = None
+        if os.path.exists('/proc/self/status'):
+            try:
+                with open('/proc/self/status', encoding='utf-8') as f:
+                    for line in f:
+                        if line.startswith('VmRSS:'):
+                            rss_kb = int(line.split()[1])
+                        elif line.startswith('VmHWM:'):
+                            hwm_kb = int(line.split()[1])
+            except Exception:
+                pass
+        if hwm_kb is None:
+            try:
+                import resource
+                hwm_kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            except Exception:
+                pass
+        return {
+            "rss_mb": round(rss_kb / 1024.0, 2) if rss_kb is not None else None,
+            "peak_rss_mb": round(hwm_kb / 1024.0, 2) if hwm_kb is not None else None,
+        }
     return {"rss_mb": None, "peak_rss_mb": None}
 
 

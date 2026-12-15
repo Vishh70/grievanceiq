@@ -1,6 +1,6 @@
 # GrievanceIQ 2.0 — Final Architecture Specification
 
-**Status:** Recommended Target Architecture (Phase 2 Selection, Pending Implementation in Phases 3–8)  
+**Status:** Active Evolution Architecture (Phase 3 Self-Hosted Triage & Security Hardening **Implemented**; Phases 4–8 Pending)  
 **Infrastructure:** Existing Vercel (Frontend) + Render (`grievanceiq-backend`, `grievanceiq-ml`, `grievanceiq-redis`) + Supabase PostgreSQL 17.
 
 ---
@@ -37,7 +37,7 @@ Supabase PostgreSQL 17 (Service-Role Only, Gate 1 Hardened, Versioned Embeddings
 ## 2. Why Architecture C Succeeds Within Free-Tier Constraints
 
 1. **Eliminates Duplicate ML Runtimes:** Removing `@xenova/transformers` and `onnxruntime-node` from `grievanceiq-backend` drops Node RSS from `270 MB` (or `720 MB` with multilingual E5) down to **`~112 MB`**, leaving ample headroom for Express, BullMQ, and Multer/`sharp` image buffers.
-2. **Fixes the 250 MB Tokenizer Bottleneck:** Replacing `tokenizers.Tokenizer.from_file(tokenizer.json)` (`+250 MB` RAM) with `sentencepiece` C++ binary mmap (`+35 MB` RAM) plus single-threaded `onnxruntime` (`intra_op_num_threads=1`, `enable_cpu_mem_arena=False`) keeps the entire Python ML stack at **`322.13 MB` steady / `389.55 MB` peak** (`122.45 MB` headroom below Render's 512 MB cap).
+2. **Fixes the 250 MB Tokenizer Bottleneck (Local Windows Projection):** Replacing `tokenizers.Tokenizer.from_file(tokenizer.json)` (`+250 MB` RAM) with `sentencepiece` C++ binary mmap (`+35 MB` RAM) plus single-threaded `onnxruntime` (`intra_op_num_threads=1`, `enable_cpu_mem_arena=False`) kept our **local Windows** Python ML benchmark stack at **`322.13 MB` steady / `389.55 MB` peak**. Note that **actual Render Linux 512 MB cgroup feasibility remains unverified** until tested inside a memory-capped Linux container/instance, so sequential/lazy unloading remains our fallback lever.
 3. **Protects Supabase 500 MB Storage:** Server-side `sharp` WebP compression (`640px`, q75) shrinks images by **~12.4x** (observed `1.69 MB/image` raw base64 → `~44–80 KB`), preventing free-tier database exhaustion.
 4. **Bounded Concurrency & Caching:** BullMQ worker concurrency = `1` (or sequential in-memory fallback when Redis is asleep), combined with DB-cached text embeddings (`embedding_model_version`), image embeddings (`image_model_version`), and perceptual hashes (`phash`, `dhash`), prevents memory spikes and duplicate model calls.
 5. **Cold-Start Mitigation:** Note that two Render free web services share 750 free workspace hours/month; Phase 9 deployment notes should evaluate keeping keep-alive schedules aligned or optionally colocating if 750h limits are approached.

@@ -319,10 +319,25 @@ async function processComplaintLogic(jobData) {
       throw new Error('Complaint not found in DB');
     }
 
-    // ── Stage 1: AI Triage (Gemini) ──────────────────────────────────────────
+    // ── Stage 1: Local ONNX Embedding Generation (Computed Once) ──────────────
+    let embeddingVector = [];
+    try {
+      embeddingVector = await generateEmbedding(text);
+      if (!Array.isArray(embeddingVector) || embeddingVector.length !== 384) {
+        throw new Error(`Expected 384-dimensional embedding, received ${Array.isArray(embeddingVector) ? embeddingVector.length : 'non-array'}`);
+      }
+    } catch (embedErr) {
+      console.error('[Worker] Embedding generation failed:', embedErr.message);
+      throw new Error(`Embedding generation failed: ${embedErr.message}`);
+    }
+
+    // ── Stage 2: Self-Hosted AI Triage (Python ML + Deterministic Knowledge) ─
     let aiResult;
     try {
-      aiResult = await analyzeComplaint(text, imageBase64, mimeType);
+      aiResult = await analyzeComplaint(text, imageBase64, mimeType, {
+        embedding: embeddingVector,
+        metadata: { upvotes: complaintData.upvotes || 0 }
+      });
     } catch (aiErr) {
       throw new Error(`AI Triage failed: ${aiErr.message}`);
     }
@@ -336,13 +351,13 @@ async function processComplaintLogic(jobData) {
     const validatedSuggestedAction = aiResult.suggestedAction || 'Field inspection required';
     const validatedKeywords = Array.isArray(aiResult.keywords) ? aiResult.keywords : [];
 
-    // Derive deterministic initial department recommendation from validated AI category
     const initialDepts = resolveRecommendedDepartments({
+      mlDepartments: Array.isArray(aiResult.recommendedDepartments) ? aiResult.recommendedDepartments : [],
       category: validatedCategory,
       aiRecommendedDepartment: aiResult.recommendedDepartment
     });
 
-    // Persist Stage 1 AI Triage results immediately so they are never lost
+    // Persist Stage 2 Self-Hosted Triage results immediately
     await safeDbUpdate(complaintId, {
       category: validatedCategory,
       priority: validatedPriority,
@@ -354,24 +369,20 @@ async function processComplaintLogic(jobData) {
       processing_status: 'PROCESSING',
       processing_error: null
     });
-    console.log(`[Worker] Stage 1 AI triage persisted for complaint ${complaintId} (Category: ${validatedCategory}, Priority: ${validatedPriority})`);
+    console.log(`[Worker] Stage 2 self-hosted triage persisted for complaint ${complaintId} (Category: ${validatedCategory}, Priority: ${validatedPriority}, imageAnalyzed: ${Boolean(aiResult.imageAnalyzed)})`);
 
-    // ── Stage 2: Embedding Generation & Validation ───────────────────────────
-    let embeddingVector = [];
-    try {
-      embeddingVector = await generateEmbedding(text);
-      if (!Array.isArray(embeddingVector) || embeddingVector.length !== 384) {
-        throw new Error(`Expected 384-dimensional embedding, received ${Array.isArray(embeddingVector) ? embeddingVector.length : 'non-array'}`);
-      }
-    } catch (embedErr) {
-      console.error('[Worker] Embedding generation failed:', embedErr.message);
-      throw new Error(`Embedding generation failed: ${embedErr.message}`);
-    }
-
-    // ── Stage 3: Multi-Label ML Classification ───────────────────────────────
+    // ── Stage 3: Multi-Label ML Classification (Reuse Triage Output or Query) ─
     let mlPrediction = { labels: [], issueTypes: [], probabilities: {}, departments: [], serviceAvailable: false };
     try {
-      mlPrediction = await predictIssueLabels(embeddingVector, text);
+      if (
+        aiResult.mlPrediction &&
+        aiResult.mlPrediction.serviceAvailable === true &&
+        Array.isArray(aiResult.mlPrediction.labels)
+      ) {
+        mlPrediction = aiResult.mlPrediction;
+      } else {
+        mlPrediction = await predictIssueLabels(embeddingVector, text);
+      }
     } catch (mlErr) {
       console.error('[Worker] ML Issue Classification failed:', mlErr.message);
       throw new Error(`ML Issue Classification failed: ${mlErr.message}`);

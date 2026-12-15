@@ -1,13 +1,10 @@
 // src/services/mlService.js
-// GrievanceIQ — Node.js Client for the Python ML Inference Service
+// GrievanceIQ — Node.js Client for the Self-Hosted Python ML Inference Service
 //
-// The Python service (backend/ml/inference/grievanceiq_inference.py)
-// loads the trained multilabel_classifier.joblib and exposes it on
-// http://localhost:5001 (configurable via ML_SERVICE_URL env var).
-//
-// This module is called AFTER Gemini has already produced a
-// primary category and priority, so the labels returned here
-// supplement — they do not replace — the Gemini result.
+// Communicates with backend/ml/inference/grievanceiq_inference.py for:
+//   - Multi-label issue classification (/predict)
+//   - Self-hosted severity, hazard & triage inference (/predict-triage)
+//   - Multimodal relationship prediction (/predict-relationship)
 
 const axios = require('axios');
 
@@ -17,19 +14,14 @@ if (!ML_SERVICE_URL || !ML_SERVICE_URL.startsWith('http')) {
   if (process.env.NODE_ENV === 'production') {
     console.warn(`[WARN] ML_SERVICE_URL is missing or invalid: "${ML_SERVICE_URL}". Disabling external ML service.`);
     ML_SERVICE_STATUS = 'NOT_VERIFIED';
-    ML_SERVICE_URL = ''; // Clear to prevent axios crash
+    ML_SERVICE_URL = '';
   } else {
     ML_SERVICE_URL = 'http://localhost:5001';
   }
 } else {
-  // Ensure no trailing slash
   ML_SERVICE_URL = ML_SERVICE_URL.replace(/\/$/, '');
 }
-const ML_SERVICE_TIMEOUT_MS = 8000;
-
-// ── Label → Canonical Mappings ───────────────────────────────────────────────
-// Maps the 9 binary flags from the multilabel model to the canonical
-// issue types and department names used by routing_rules.json.
+const ML_SERVICE_TIMEOUT_MS = parseInt(process.env.ML_SERVICE_TIMEOUT_MS || '8000', 10);
 
 const LABEL_TO_ISSUE_TYPE = {
   road_damage_flag:       'Road Damage',
@@ -55,14 +47,20 @@ const LABEL_TO_DEPARTMENT = {
   drainage_flag:          'Drainage Department',
 };
 
-// ── Health Check ─────────────────────────────────────────────────────────────
+function buildAuthHeaders() {
+  const headers = {};
+  if (process.env.ML_SERVICE_SECRET) {
+    headers['Authorization'] = `Bearer ${process.env.ML_SERVICE_SECRET}`;
+  }
+  return headers;
+}
 
 /**
- * Checks whether the Python ML inference service is reachable.
+ * Checks whether the Python ML inference service is reachable and models are loaded.
  * @returns {Promise<boolean>}
  */
 async function isMLServiceAvailable() {
-  if (ML_SERVICE_STATUS === 'NOT_VERIFIED') {
+  if (ML_SERVICE_STATUS === 'NOT_VERIFIED' || !ML_SERVICE_URL) {
     return false;
   }
   try {
@@ -75,28 +73,59 @@ async function isMLServiceAvailable() {
   }
 }
 
-// ── Multi-Label Prediction ────────────────────────────────────────────────────
+/**
+ * Sends text, compatible 384-dim MiniLM embedding, and metadata to POST /predict-triage.
+ * Fails loudly when the ML service is unavailable so the worker never silently commits
+ * fabricated triage results.
+ */
+async function predictTriage(text, embedding, metadata = {}) {
+  if (!text || typeof text !== 'string' || text.trim().length === 0) {
+    throw new Error('Invalid or empty complaint text for triage.');
+  }
+  if (!Array.isArray(embedding) || embedding.length !== 384) {
+    throw new Error('Invalid or missing embedding. Expected 384-dimensional array.');
+  }
+  if (ML_SERVICE_STATUS === 'NOT_VERIFIED' || !ML_SERVICE_URL) {
+    throw new Error('ML Service unavailable: ML_SERVICE_URL is not configured or verified.');
+  }
+
+  try {
+    const response = await axios.post(
+      `${ML_SERVICE_URL}/predict-triage`,
+      { text: text.trim(), embedding, metadata },
+      { timeout: ML_SERVICE_TIMEOUT_MS, headers: buildAuthHeaders() }
+    );
+
+    const data = response.data || {};
+    const issueLabels = Array.isArray(data.issueLabels) ? data.issueLabels : [];
+    const issueTypes = [...new Set(issueLabels.map(l => LABEL_TO_ISSUE_TYPE[l]).filter(Boolean))];
+    const departments = [...new Set(issueLabels.map(l => LABEL_TO_DEPARTMENT[l]).filter(Boolean))];
+
+    return {
+      ...data,
+      issueLabels,
+      issueTypes,
+      departments,
+      serviceAvailable: true
+    };
+  } catch (err) {
+    const status = err.response?.status;
+    const msg = err.response?.data?.error || err.code || err.message;
+    console.error(`[ML] Self-hosted triage service error (${status || 'network'}): ${msg}`);
+    throw new Error(`ML Triage Service unavailable: ${msg}`);
+  }
+}
 
 /**
  * Sends a 384-dim embedding to the Python ML service and returns
  * the predicted issue labels and their per-label probabilities.
- *
- * @param {number[]} embedding - 384-dimensional MiniLM embedding array
- * @param {string} [text] - Optional original complaint text (for logging)
- * @returns {Promise<{
- *   labels: string[],            // Active ML flags
- *   issueTypes: string[],        // Derived canonical issue types
- *   probabilities: object,       // Per-label probabilities
- *   departments: string[],       // Derived canonical department names
- *   serviceAvailable: boolean
- * }>}
  */
 async function predictIssueLabels(embedding, text = '') {
   if (!embedding || embedding.length !== 384) {
     throw new Error('Invalid or missing embedding. Expected 384-dimensional array.');
   }
 
-  if (ML_SERVICE_STATUS === 'NOT_VERIFIED') {
+  if (ML_SERVICE_STATUS === 'NOT_VERIFIED' || !ML_SERVICE_URL) {
     return {
       labels: [],
       issueTypes: [],
@@ -109,62 +138,38 @@ async function predictIssueLabels(embedding, text = '') {
   }
 
   try {
-    const headers = {};
-    if (process.env.ML_SERVICE_SECRET) {
-      headers['Authorization'] = `Bearer ${process.env.ML_SERVICE_SECRET}`;
-    }
-
     const response = await axios.post(
       `${ML_SERVICE_URL}/predict`,
       { embedding, text },
-      { timeout: ML_SERVICE_TIMEOUT_MS, headers }
+      { timeout: ML_SERVICE_TIMEOUT_MS, headers: buildAuthHeaders() }
     );
 
     if (response.data.model_loaded !== true) {
-        throw new Error('Model not loaded on inference server');
+      throw new Error('Model not loaded on inference server');
     }
 
-    const { labels = [], probabilities = {} } = response.data;
-    
+    const { labels = [], probabilities = {}, fallback_used = false, fallback_metadata = null } = response.data;
     if (!Array.isArray(labels)) {
-        throw new Error('Expected labels array from Python service');
+      throw new Error('Expected labels array from Python service');
     }
 
-    // Derive canonical application issue types
-    const issueTypes = [
-      ...new Set(
-        labels
-          .map(l => LABEL_TO_ISSUE_TYPE[l])
-          .filter(Boolean)
-      )
-    ];
-
-    // Derive canonical department names
-    const departments = [
-      ...new Set(
-        labels
-          .map(l => LABEL_TO_DEPARTMENT[l])
-          .filter(Boolean)
-      )
-    ];
+    const issueTypes = [...new Set(labels.map(l => LABEL_TO_ISSUE_TYPE[l]).filter(Boolean))];
+    const departments = [...new Set(labels.map(l => LABEL_TO_DEPARTMENT[l]).filter(Boolean))];
 
     return {
       labels,
       issueTypes,
       probabilities,
       departments,
+      fallbackUsed: fallback_used,
+      fallbackMetadata: fallback_metadata,
       serviceAvailable: true,
     };
   } catch (err) {
-    console.error(
-      '[ML] trained multi-label model unavailable:',
-      err.code || err.message
-    );
+    console.error('[ML] trained multi-label model unavailable:', err.code || err.message);
     throw new Error(`ML Service unavailable: ${err.message}`);
   }
 }
-
-// ── Label Descriptions (for UI / viva) ───────────────────────────────────────
 
 const LABEL_DESCRIPTIONS = {
   road_damage_flag:       'Road surface damage (potholes, cracks)',
@@ -179,6 +184,7 @@ const LABEL_DESCRIPTIONS = {
 };
 
 module.exports = {
+  predictTriage,
   predictIssueLabels,
   isMLServiceAvailable,
   LABEL_TO_ISSUE_TYPE,

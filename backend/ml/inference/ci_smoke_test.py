@@ -56,7 +56,30 @@ def run_test():
             if len(probs) != 9:
                 print(f"Error: expected 9 probabilities, got {len(probs)}")
                 sys.exit(1)
-                
+
+            # Also verify Phase 3 /predict-triage endpoint
+            triage_req = urllib.request.Request(
+                "http://localhost:5001/predict-triage",
+                data=json.dumps({
+                    "text": "Deep pothole and exposed electrical wire near school entrance.",
+                    "embedding": embedding,
+                    "metadata": {"upvotes": 0, "hasImage": False}
+                }).encode('utf-8'),
+                headers={
+                    'Content-Type': 'application/json',
+                    'Authorization': f'Bearer {secret}'
+                },
+                method='POST'
+            )
+            with urllib.request.urlopen(triage_req, timeout=10) as tr_resp:
+                if tr_resp.getcode() != 200:
+                    print(f"Error: /predict-triage HTTP {tr_resp.getcode()}")
+                    sys.exit(1)
+                tr_data = json.loads(tr_resp.read().decode('utf-8'))
+                if 'severityScore' not in tr_data or tr_data.get('imageAnalyzed') is not False:
+                    print("Error: /predict-triage payload mismatch")
+                    sys.exit(1)
+
             print("Smoke test SUCCESS.")
             sys.exit(0)
             

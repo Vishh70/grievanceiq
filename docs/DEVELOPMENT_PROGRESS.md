@@ -79,3 +79,31 @@ This log tracks verified milestones, test outputs, commit checkpoints, and pendi
 - No database migrations executed in Phase 2.
 - **Render deployment note for future approval:** Production Render must have `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_SECRET_KEY`) set (already declared in `render.yaml`); deploying the fail-closed `supabase.js` guard will refuse startup if only `SUPABASE_ANON_KEY` is present.
 
+---
+
+## Phase 3 — Complete Removal of External AI Inference & Self-Hosted Triage
+
+- **Status:** COMPLETED (Awaiting Independent Review)
+- **Date:** 2026-12-15
+- **Branch:** `feature/grievanceiq-2-0`
+- **Base Commit:** `0a53810a4316778a7931f834ed5eb36aa16fa5b1`
+
+### Completed Work
+1. **Phase 2 Benchmark Caveats & Tooling (Task 1):** Updated `PHASE2_BENCHMARK_REPORT.md`, `GRIEVANCEIQ_2_ARCHITECTURE.md`, and `MODEL_SELECTION_REPORT.md` with Windows-vs-Linux caveats, invalid E5->MiniLM classifier clarification, 48-query/synthetic vision caveats, pinned `benchmarks/requirements.txt`, SHA-256 checksums, `SentencePiece` parity (`4/4`), and POSIX memory helpers.
+2. **Removed Gemini & Hosted Hugging Face (Tasks 2–4):** Uninstalled `@google/generative-ai`, removed `GEMINI_*` & `HF_TOKEN`/`HF_API_KEY`/`HUGGINGFACE_API_KEY`/`DEFAULT_HF_ROUTER_URL` runtime dependencies, replaced `smoke_test_gemini.js` with `smoke_test_self_hosted_triage.js`, pinned local `Xenova/all-MiniLM-L6-v2` ONNX (`minilm-l6-v2-v1`), and updated UI/app metadata copy.
+3. **Self-Hosted Severity, Hazard & Recommendation Models (Tasks 5–8):**
+   - Constructed `issue_id`-disjoint dataset (`severity_hazard_dataset_v1.csv`, `1,692` rows: `1,500` rubric-annotated 6k samples + `192` curated edge cases) paired with real `384-d` MiniLM vectors (`0` Phase 2 fixture overlap).
+   - Trained `severity_model_v1.joblib` (`severity_hybrid_ordinal_lr_v1`, `40.62 KB`; guardrailed test MAE `0.3410`, Priority Acc `87.74%`, Macro F1 `0.8494`, Critical Recall `91.18%`, Severe Underestimation `1.61%`) and `hazard_classifier_v1.joblib` (`hazard_logreg_v1`, `28.45 KB`; Macro F1 `0.9565`, Micro F1 `0.9630` + negation/resolved/ambiguity guardrails).
+   - Built deterministic municipal `recommendationService.js` backed by `civic_knowledge.json` & `routing_rules.json`.
+4. **Integration & Security Hardening (Tasks 9–10):**
+   - Added authenticated `POST /predict-triage` with fail-closed `ML_SERVICE_SECRET` (`hmac.compare_digest`), 1 MB limit, and concurrency semaphore (`grievanceiq_inference.py`).
+   - Refactored `complaintWorker.js` to compute MiniLM embeddings once in Stage 1, reuse `/predict-triage` outputs, fail loudly without fabricating predictions, and mark `imageAnalyzed: false`.
+   - Hardened `upload.js` with extension/MIME/magic-byte consistency, full `sharp` decode checks (`<= 8192px`, `<= 25 MP`), and guaranteed temp file cleanup.
+5. **Phase 3 Benchmarks & Verification (Tasks 11–13):**
+   - Python ML service: `124.75 MB` idle / `153.75 MB` peak RSS (local Windows), `/predict-triage` `p50=26.66ms` / `p95=37.28ms`; Node E2E `p50=30.36ms` / `p95=34.28ms` (`189.94 MB` RSS) with explicit fail & `4,750ms` restart recovery verified.
+   - Regression suite: Unit `28/28 (272/272)`, offline PGlite/worker integration `4/4 (31/31)`, Python pytest `10/10`, real MiniLM smoke test `PASSED`, self-hosted triage smoke test `PASSED`, frontend Vite build `PASSED`, Playwright E2E `17/17 PASSED`.
+   - Added `PHASE3_SELF_HOSTED_TRIAGE_REPORT.md`, `SEVERITY_MODEL_CARD.md`, `HAZARD_MODEL_CARD.md`, `RECOMMENDATION_ENGINE.md`, and updated inventory/roadmap docs.
+
+### Database / Deployment Changes Requiring Approval
+- Render production deployment will require `ML_SERVICE_SECRET` configured on both `grievanceiq-backend` and `grievanceiq-ml` (already defined in `render.yaml`) because `grievanceiq_inference.py` now fails closed (`503`) if `ML_SERVICE_SECRET` is missing. `GEMINI_API_KEY` is no longer needed at runtime and may be retired after production sign-off. No database migrations executed in Phase 3.
+

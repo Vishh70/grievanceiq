@@ -55,7 +55,36 @@ def get_memory_mb():
                 "rss_mb": round(pmc.WorkingSetSize / (1024 * 1024), 2),
                 "peak_rss_mb": round(pmc.PeakWorkingSetSize / (1024 * 1024), 2),
             }
+    else:
+        return _get_posix_proc_memory_mb('self')
     return {"rss_mb": None, "peak_rss_mb": None}
+
+
+def _get_posix_proc_memory_mb(pid_str='self'):
+    rss_kb = None
+    hwm_kb = None
+    status_path = f'/proc/{pid_str}/status'
+    if os.path.exists(status_path):
+        try:
+            with open(status_path, encoding='utf-8') as f:
+                for line in f:
+                    if line.startswith('VmRSS:'):
+                        rss_kb = int(line.split()[1])
+                    elif line.startswith('VmHWM:'):
+                        hwm_kb = int(line.split()[1])
+        except Exception:
+            pass
+    if hwm_kb is None and pid_str == 'self':
+        try:
+            import resource
+            # On Linux ru_maxrss is in KB
+            hwm_kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        except Exception:
+            pass
+    return {
+        "rss_mb": round(rss_kb / 1024.0, 2) if rss_kb is not None else None,
+        "peak_rss_mb": round(hwm_kb / 1024.0, 2) if hwm_kb is not None else None,
+    }
 
 
 def get_pid_memory_mb(pid):
@@ -85,6 +114,8 @@ def get_pid_memory_mb(pid):
             }
         except Exception:
             pass
+    else:
+        return _get_posix_proc_memory_mb(str(pid))
     return {"rss_mb": None, "peak_rss_mb": None}
 
 

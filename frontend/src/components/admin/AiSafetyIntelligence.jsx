@@ -138,24 +138,24 @@ export default function AiSafetyIntelligence({
               <span>Model C: Relationship Classifier</span>
             </div>
             <p style={{ fontSize: '0.78rem', color: 'var(--admin-text-muted)', margin: '0 0 0.5rem', lineHeight: 1.4 }}>
-              10-tree Random Forest evaluating 20 strictly ordered numerical features to classify issue pairs as <em>Duplicate</em>, <em>Similar</em>, <em>Related</em>, or <em>Independent</em>.
+              150-tree Random Forest evaluating 20 strictly ordered numerical features to classify issue pairs as <em>Duplicate</em>, <em>Similar</em>, <em>Related</em>, or <em>Independent</em>.
             </p>
             <div style={{ fontSize: '0.72rem', color: 'var(--admin-warning)', fontWeight: 600 }}>
               Architecture: 20-Feature Random Forest Classifier
             </div>
           </div>
 
-          {/* Model D: Google Gemini */}
+          {/* Model D: Self-Hosted Triage & Hazard Engine */}
           <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: 'var(--admin-radius-sm)', border: '1px solid var(--admin-border)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, fontSize: '0.875rem', marginBottom: '0.35rem', color: 'var(--admin-text-main)' }}>
               <Sparkles size={16} color="#d97706" />
-              <span>Model D: Google Gemini Triage</span>
+              <span>Model D: Self-Hosted Triage &amp; Hazard Engine</span>
             </div>
             <p style={{ fontSize: '0.78rem', color: 'var(--admin-text-muted)', margin: '0 0 0.5rem', lineHeight: 1.4 }}>
-              Dynamic model selection (default: <code>gemini-3.8-flash</code>) with automated fallback to <code>gemini-3.5-flash-lite</code> for JSON triage extraction and safety hazard indexing.
+              In-house severity scoring, multi-label safety hazard classifiers with negation guardrails, and deterministic municipal action synthesis.
             </p>
             <div style={{ fontSize: '0.72rem', color: '#b45309', fontWeight: 600 }}>
-              Architecture: Dual-Model Fallback Engine
+              Architecture: Self-Hosted ML + Deterministic Knowledge Base
             </div>
           </div>
         </div>

@@ -1,0 +1,21 @@
+{
+  "manifest_version": "phase3_triage_v1",
+  "created_at_utc": "2026-12-15T11:39:42.671694+00:00",
+  "embedding_model": "Xenova/all-MiniLM-L6-v2",
+  "embedding_model_version": "minilm-l6-v2-v1",
+  "feature_dim": 398,
+  "artifacts": {
+    "severity_model": {
+      "filename": "severity_model_v1.joblib",
+      "model_version": "severity_hybrid_ordinal_lr_v1",
+      "size_bytes": 41599,
+      "sha256": "1EA47692275E592A15488B1C5D26CC5051B6C0996AE9DE89B0FB28AD45E0ED47"
+    },
+    "hazard_classifier": {
+      "filename": "hazard_classifier_v1.joblib",
+      "model_version": "hazard_logreg_v1",
+      "size_bytes": 29129,
+      "sha256": "593FAD2D5B7AC7B46D8A717446B4A3CDA6A47DE67B4EBFED7A195EB64126C765"
+    }
+  }
+}

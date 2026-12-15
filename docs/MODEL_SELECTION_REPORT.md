@@ -1,7 +1,7 @@
 # GrievanceIQ 2.0 — Model & Runtime Selection Report
 
-**Phase 2 Final Selection (2026-12-15)**  
-All selections below are backed by local and resource-constrained measurements recorded in [PHASE2_BENCHMARK_REPORT.md](file:///v:/grievanceiq/grievanceiq/docs/PHASE2_BENCHMARK_REPORT.md).
+**Phase 2 Final Selection (2026-12-15; Updated in Phase 3 with Measurement Caveats)**  
+All selections below are backed by local Windows and constrained-thread measurements recorded in [PHASE2_BENCHMARK_REPORT.md](file:///v:/grievanceiq/grievanceiq/docs/PHASE2_BENCHMARK_REPORT.md). **Note:** Actual Render free-tier Linux container feasibility remains unverified locally; the `100% Recall@1` result applies to `48` synthetic non-English queries across `8` clusters, and synthetic image benchmarks are preliminary screening indicators pending Phases 4–5.
 
 ---
 

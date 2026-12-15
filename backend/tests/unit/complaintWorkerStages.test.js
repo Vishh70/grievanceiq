@@ -34,6 +34,7 @@ function createChainableQuery() {
         category: null,
         priority: 'Medium',
         severity_score: null,
+        upvotes: 0,
         processing_status: 'PENDING'
       },
       error: null
@@ -68,7 +69,7 @@ const { findBestDuplicate } = require('../../src/services/duplicateDetectionServ
 const { processCivicIssueGrouping } = require('../../src/services/civicIssueService');
 const { processComplaintLogic } = require('../../src/workers/complaintWorker');
 
-describe('Complaint Worker Multi-Stage Resilience & Persistence', () => {
+describe('Complaint Worker Multi-Stage Resilience & Single-Embedding Flow', () => {
   beforeEach(() => {
     mockUpdates.length = 0;
     jest.clearAllMocks();
@@ -77,67 +78,98 @@ describe('Complaint Worker Multi-Stage Resilience & Persistence', () => {
     processCivicIssueGrouping.mockResolvedValue({ civicIssueId: null, isNew: false });
   });
 
-  it('Stage 2 persists AI triage immediately, and Stage 3 records FAILED if embedding fails without setting ai_processed=true', async () => {
-    analyzeComplaint.mockResolvedValue({
-      category: 'Roads',
-      priority: 'High',
-      severityScore: 8,
-      safetyHazards: ['Traffic disruption', 'Vehicle rim damage'],
-      suggestedAction: 'Fill pothole with hot mix asphalt',
-      recommendedDepartment: 'Road Department'
-    });
-
-    generateEmbedding.mockRejectedValue(new Error('Hugging Face Router returned HTTP 429: Rate limit exceeded'));
+  it('Stage 1 embedding failure records FAILED cleanly without fabricating triage or setting ai_processed=true', async () => {
+    generateEmbedding.mockRejectedValue(new Error('Local ONNX MiniLM runtime unavailable'));
 
     await expect(processComplaintLogic({
       complaintId: 'test-complaint-uuid-1234',
       text: 'Massive pothole causing car damage on Main St'
     })).rejects.toThrow('Embedding generation failed');
 
-    // Check Stage 0/1 lease & processing state
-    expect(mockUpdates[0]).toMatchObject({
-      processing_status: 'PROCESSING',
-      processing_error: null
-    });
-
-    // Check Stage 2 persisted triage
-    expect(mockUpdates[1]).toMatchObject({
-      category: 'Roads',
-      priority: 'High',
-      severity_score: 8,
-      safety_hazards: expect.arrayContaining(['Traffic disruption']),
-      suggested_action: expect.any(String)
-    });
-
-    // Check Stage 3 failure recording
+    expect(analyzeComplaint).not.toHaveBeenCalled();
     const failureUpdate = mockUpdates.find(u => u.processing_status === 'FAILED');
     expect(failureUpdate).toBeDefined();
     expect(failureUpdate.processing_error).toContain('Embedding generation failed');
     expect(failureUpdate.ai_processed).toBe(false);
   });
 
-  it('completes all stages and marks PROCESSED with ai_processed=true when all services succeed', async () => {
+  it('Stage 2 self-hosted triage failure records FAILED cleanly when ML triage service is down', async () => {
+    generateEmbedding.mockResolvedValue(new Array(384).fill(0.05));
+    analyzeComplaint.mockRejectedValue(new Error('ML Triage Service unavailable: ECONNREFUSED'));
+
+    await expect(processComplaintLogic({
+      complaintId: 'test-complaint-uuid-1234',
+      text: 'Massive pothole causing car damage on Main St'
+    })).rejects.toThrow('AI Triage failed');
+
+    const failureUpdate = mockUpdates.find(u => u.processing_status === 'FAILED');
+    expect(failureUpdate).toBeDefined();
+    expect(failureUpdate.processing_error).toContain('AI Triage failed');
+    expect(failureUpdate.ai_processed).toBe(false);
+  });
+
+  it('Stage 3 records FAILED after Stage 2 persistence if fallback predictIssueLabels fails', async () => {
+    generateEmbedding.mockResolvedValue(new Array(384).fill(0.05));
     analyzeComplaint.mockResolvedValue({
       category: 'Roads',
       priority: 'High',
       severityScore: 8,
-      safetyHazards: [],
-      suggestedAction: 'Repair pavement',
+      safetyHazards: ['Structural Damage / Collapse Risk'],
+      suggestedAction: 'Inspect road damage and repair road surface.',
       recommendedDepartment: 'Road Department'
     });
+    predictIssueLabels.mockRejectedValue(new Error('ML Service unavailable: ECONNREFUSED'));
 
-    generateEmbedding.mockResolvedValue(new Array(384).fill(0.05));
+    await expect(processComplaintLogic({
+      complaintId: 'test-complaint-uuid-1234',
+      text: 'Massive pothole causing car damage on Main St'
+    })).rejects.toThrow('ML Issue Classification failed');
 
-    predictIssueLabels.mockResolvedValue({
-      labels: ['Road Damage'],
-      probabilities: { 'Road Damage': 0.88 },
-      departments: ['Road Department']
+    expect(mockUpdates[1]).toMatchObject({
+      category: 'Roads',
+      priority: 'High',
+      severity_score: 8,
+      processing_status: 'PROCESSING'
+    });
+    const failureUpdate = mockUpdates.find(u => u.processing_status === 'FAILED');
+    expect(failureUpdate).toBeDefined();
+    expect(failureUpdate.ai_processed).toBe(false);
+  });
+
+  it('computes MiniLM embedding once and reuses mlPrediction returned by self-hosted triage', async () => {
+    const emb = new Array(384).fill(0.05);
+    generateEmbedding.mockResolvedValue(emb);
+    analyzeComplaint.mockResolvedValue({
+      category: 'Roads',
+      priority: 'High',
+      severityScore: 7,
+      safetyHazards: ['Accident Risk'],
+      suggestedAction: '[Road Department - Road Damage] Inspect road damage; repair road surface.',
+      recommendedDepartment: 'Road Department',
+      recommendedDepartments: ['Road Department'],
+      imageAnalyzed: false,
+      mlPrediction: {
+        labels: ['road_damage_flag'],
+        issueTypes: ['Road Damage'],
+        probabilities: { road_damage_flag: 0.93 },
+        departments: ['Road Department'],
+        serviceAvailable: true
+      }
     });
 
     await processComplaintLogic({
       complaintId: 'test-complaint-uuid-1234',
       text: 'Massive pothole causing car damage on Main St'
     });
+
+    expect(generateEmbedding).toHaveBeenCalledTimes(1);
+    expect(analyzeComplaint).toHaveBeenCalledWith(
+      'Massive pothole causing car damage on Main St',
+      undefined,
+      undefined,
+      { embedding: emb, metadata: { upvotes: 0 } }
+    );
+    expect(predictIssueLabels).not.toHaveBeenCalled();
 
     const finalUpdate = mockUpdates.find(u => u.processing_status === 'PROCESSED');
     expect(finalUpdate).toBeDefined();

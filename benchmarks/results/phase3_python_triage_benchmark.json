@@ -1,0 +1,61 @@
+{
+  "benchmark": "phase3_python_triage_service",
+  "platform": "win32",
+  "render_linux_cgroup_verified": false,
+  "artifact_sizes": {
+    "multilabel_classifier.joblib": {
+      "size_bytes": 31445,
+      "size_kb": 30.71
+    },
+    "relationship_corrected_rf_10tree.joblib": {
+      "size_bytes": 3209001,
+      "size_kb": 3133.79
+    },
+    "relationship_calibrator.joblib": {
+      "size_bytes": 1193,
+      "size_kb": 1.17
+    },
+    "severity_model_v1.joblib": {
+      "size_bytes": 41599,
+      "size_kb": 40.62
+    },
+    "hazard_classifier_v1.joblib": {
+      "size_bytes": 29129,
+      "size_kb": 28.45
+    }
+  },
+  "total_phase3_new_artifacts_kb": 69.07,
+  "cold_start_ms": 4874.6,
+  "memory_mb": {
+    "idle": {
+      "rss_mb": 124.75,
+      "peak_rss_mb": 134.36
+    },
+    "after_load": {
+      "rss_mb": 124.89,
+      "peak_rss_mb": 153.75
+    }
+  },
+  "predict_triage_sequential_ms": {
+    "count": 100,
+    "avg_ms": 25.3032,
+    "min_ms": 9.4533,
+    "p50_ms": 26.6566,
+    "p95_ms": 37.2772,
+    "p99_ms": 58.3698,
+    "max_ms": 76.7112,
+    "throughput_rps": 39.52
+  },
+  "predict_triage_concurrency_4": {
+    "count": 40,
+    "avg_ms": 90.8522,
+    "min_ms": 28.0482,
+    "p50_ms": 90.6702,
+    "p95_ms": 143.358,
+    "p99_ms": 149.1124,
+    "max_ms": 149.1124,
+    "throughput_rps": 11.01,
+    "total_wall_ms": 945.06,
+    "effective_rps": 42.33
+  }
+}

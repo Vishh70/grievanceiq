@@ -69,9 +69,19 @@
 - **Method:** Univariate Logistic Regression (Platt Scaling) fitted for `Duplicate` (`coef=8.0167`, `intercept=-3.9626`) and `Related` (`coef=7.7440`, `intercept=-4.4298`) on `2,446` val / `2,420` test pairs.
 - **Limitation:** `Similar` and `Independent` have no calibrator; Platt scaling on the 16k split slightly increased ECE (`Duplicate`: `0.01048 -> 0.02646`; `Related`: `0.00978 -> 0.02060`). Also `backend/ml/calibrate_relationship.py` currently points to `backend/data/relationship_features.json` (3,000 rows), not the 16,000-pair CSV.
 
-### 1.7 External Generative Triage (To Be Removed in Phase 3)
-- **Service:** `backend/src/services/aiService.js` (`@google/generative-ai` -> `gemini-3.8-flash` + `gemini-3.5-flash-lite` fallback + static `FALLBACK_RESPONSE`).
-- **Outputs:** `category`, `priority`, `recommendedDepartment`, `keywords`, `severityScore` (1–10), `safetyHazards`, `suggestedAction`.
+### 1.7 External Generative Triage (Removed in Phase 3)
+- **Previous Service:** `@google/generative-ai` (`gemini-3.8-flash` / `gemini-3.5-flash-lite`) and Hugging Face Router HTTP inference in `embeddingService.js`.
+- **Current Status:** **Permanently removed** (`@google/generative-ai` uninstalled; zero external inference calls permitted). Replaced by self-hosted models `1.8` & `1.9` below while keeping `Xenova/all-MiniLM-L6-v2` local ONNX (`AFDB6F1A...`) active for Phase 3 compatibility.
+
+### 1.8 Model D (Active, Phase 3) — Self-Hosted Severity & Priority (`severity_hybrid_ordinal_lr_v1`)
+- **Artifact:** `backend/ml/models/severity_model_v1.joblib` (`41,599` bytes; SHA-256: `1EA47692275E592A15488B1C5D26CC5051B6C0996AE9DE89B0FB28AD45E0ED47`).
+- **Architecture:** `0.5` × Ordinal Cumulative-Link Logistic Regression (`s >= 2..10`) + `0.5` × Balanced 4-Class Priority Logistic Regression expectation over `398-d` features (`384-d` MiniLM + `14` structured guardrail/cue features).
+- **Test Metrics (`N = 261`, `issue_id`-disjoint synthetic + challenge set):** Guardrailed MAE `0.3410`, RMSE `0.7350`, Priority Accuracy `87.74%`, Macro F1 `0.8494`, Critical Recall `91.18%`, Severe Underestimation `1.61%`. See [SEVERITY_MODEL_CARD.md](file:///v:/grievanceiq/grievanceiq/docs/SEVERITY_MODEL_CARD.md).
+
+### 1.9 Model E (Active, Phase 3) — Multi-Label Safety Hazard Detector (`hazard_logreg_v1`)
+- **Artifact:** `backend/ml/models/hazard_classifier_v1.joblib` (`29,129` bytes; SHA-256: `593FAD2D5B7AC7B46D8A717446B4A3CDA6A47DE67B4EBFED7A195EB64126C765`).
+- **Architecture:** 9 independent binary `LogisticRegression(class_weight="balanced")` classifiers over `398-d` features + negation/resolved/ambiguity guardrails.
+- **Test Metrics (`N = 261`, `issue_id`-disjoint):** Macro F1 `0.9565`, Micro F1 `0.9630`. See [HAZARD_MODEL_CARD.md](file:///v:/grievanceiq/grievanceiq/docs/HAZARD_MODEL_CARD.md).
 
 ---
 
@@ -104,6 +114,7 @@
 | `backend/data/evaluation_cases.json` | 3 groups | Deterministic verification cases. |
 | `benchmarks/fixtures/multilingual_civic_benchmark.json` | 56 items + 6 hard negs | Phase 2 synthetic cross-lingual fixture (`en`, `hi`, `mr`, `hinglish`, `mr_en`, `hi_roman`, `mr_roman`). |
 | `benchmarks/fixtures/generate_civic_images.js` | 40 generated images (8×5) | Phase 2 deterministic synthetic SVG/JPEG/WebP civic scene generator (`pHash`/`dHash` & vision encoder benchmarks). |
+| `backend/ml/training_data/grievanceiq/severity_hazard_dataset_v1.csv` | `1,692` rows (`1,176 / 255 / 261`) | Phase 3 `issue_id`-disjoint rubric-annotated 6k subset (`1,500`) + curated challenge synthetic cases (`192`), paired with real `384-d` MiniLM vectors. |
 
 ---
 

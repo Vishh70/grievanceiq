@@ -91,10 +91,13 @@ exports.createComplaint = async (req, res) => {
     let imageBase64 = null;
     let mimeType = null;
     if (req.file) {
-      const buffer = fs.readFileSync(req.file.path);
-      imageBase64 = buffer.toString('base64');
-      mimeType = req.file.mimetype;
-      try { fs.unlinkSync(req.file.path); } catch (e) {}
+      try {
+        const buffer = fs.readFileSync(req.file.path);
+        imageBase64 = buffer.toString('base64');
+        mimeType = req.file.mimetype;
+      } finally {
+        try { fs.unlinkSync(req.file.path); } catch (e) {}
+      }
     }
     
     // 1. Save initial complaint to Supabase

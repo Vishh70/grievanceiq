@@ -1,0 +1,30 @@
+{
+  "benchmark": "phase3_node_e2e_self_hosted_triage",
+  "platform": "win32",
+  "render_linux_cgroup_verified": false,
+  "ml_cold_start_ms": 4766,
+  "node_first_e2e_ms": 886.43,
+  "node_rss_mb": {
+    "after_init": 182.44,
+    "after_load": 189.94
+  },
+  "e2e_sequential_ms": {
+    "count": 25,
+    "avg_ms": 30.19,
+    "p50_ms": 30.36,
+    "p95_ms": 34.28,
+    "throughput_rps": 33.13
+  },
+  "e2e_concurrency_2_ms": {
+    "count": 10,
+    "avg_ms": 52.56,
+    "p50_ms": 49.97,
+    "p95_ms": 75.38,
+    "throughput_rps": 19.03
+  },
+  "failure_recovery": {
+    "failed_explicitly_without_fake_fallback": true,
+    "restart_healthy_ms": 4750,
+    "recovered_critical_prediction_ok": true
+  }
+}

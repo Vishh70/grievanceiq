@@ -2,6 +2,7 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const sharp = require('sharp');
 
 const ALLOWED_EXTENSIONS = /^\.(jpeg|jpg|png|webp)$/i;
 const ALLOWED_MIME_TYPES = new Set([
@@ -10,7 +11,22 @@ const ALLOWED_MIME_TYPES = new Set([
   'image/png',
   'image/webp',
 ]);
+const EXT_TO_FORMAT = {
+  '.jpg': 'jpeg',
+  '.jpeg': 'jpeg',
+  '.png': 'png',
+  '.webp': 'webp',
+};
+const MIME_TO_FORMAT = {
+  'image/jpeg': 'jpeg',
+  'image/jpg': 'jpeg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB max
+const MAX_IMAGE_DIMENSION = 8192;
+const MAX_IMAGE_PIXELS = 25_000_000; // 25 MP upper bound against pixel-flood DoS
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
@@ -31,15 +47,25 @@ const fileFilter = (_req, file, cb) => {
   const baseName = path.basename(file.originalname || '');
   const ext = path.extname(baseName).toLowerCase();
   const mime = (file.mimetype || '').toLowerCase();
-  const hasValidExt = ALLOWED_EXTENSIONS.test(ext);
-  const hasValidMime = ALLOWED_MIME_TYPES.has(mime);
+  const extFmt = EXT_TO_FORMAT[ext];
+  const mimeFmt = MIME_TO_FORMAT[mime];
 
-  if (hasValidExt && hasValidMime) {
+  if (extFmt && mimeFmt && extFmt === mimeFmt) {
     cb(null, true);
   } else {
-    cb(new Error('Only valid image files (jpeg, jpg, png, webp) are allowed'));
+    cb(new Error('Only valid image files (jpeg, jpg, png, webp) are allowed; extension and MIME type must match'));
   }
 };
+
+function cleanupUploadedFile(file) {
+  if (file && file.path) {
+    try {
+      if (fs.existsSync(file.path)) {
+        fs.unlinkSync(file.path);
+      }
+    } catch (_) {}
+  }
+}
 
 /**
  * Inspects file header magic bytes to reject spoofed non-image payloads.
@@ -75,6 +101,61 @@ function detectImageSignature(buf) {
   return null;
 }
 
+/**
+ * Performs strict header magic-byte checks, extension/MIME/format consistency,
+ * dimension/pixel-flood limits, and full pixel decode verification via sharp.
+ * Guarantees no malformed or truncated images pass validation.
+ */
+async function validateUploadedImageFile(file) {
+  const fd = fs.openSync(file.path, 'r');
+  let headerBytes;
+  const header = Buffer.alloc(16);
+  try {
+    headerBytes = fs.readSync(fd, header, 0, 16, 0);
+  } finally {
+    fs.closeSync(fd);
+  }
+
+  const detected = detectImageSignature(header.subarray(0, headerBytes));
+  if (!detected) {
+    throw new Error('Uploaded file failed image signature verification');
+  }
+
+  const ext = path.extname(path.basename(file.originalname || '')).toLowerCase();
+  const mime = (file.mimetype || '').toLowerCase();
+  if (EXT_TO_FORMAT[ext] !== detected || MIME_TO_FORMAT[mime] !== detected) {
+    throw new Error('Image extension, MIME type, and file signature do not match');
+  }
+
+  const img = sharp(file.path, {
+    failOn: 'error',
+    limitInputPixels: MAX_IMAGE_PIXELS,
+  });
+
+  const meta = await img.metadata();
+  if (!meta || meta.format !== detected) {
+    throw new Error('Decoded image container format does not match verified signature');
+  }
+  if (!meta.width || !meta.height || meta.width <= 0 || meta.height <= 0) {
+    throw new Error('Image has invalid dimensions');
+  }
+  if (meta.width > MAX_IMAGE_DIMENSION || meta.height > MAX_IMAGE_DIMENSION) {
+    throw new Error(`Image dimensions exceed maximum allowed ${MAX_IMAGE_DIMENSION}x${MAX_IMAGE_DIMENSION}px`);
+  }
+  if (meta.width * meta.height > MAX_IMAGE_PIXELS) {
+    throw new Error('Image pixel count exceeds maximum allowed safety limit');
+  }
+
+  // Force full stream decode so truncated or corrupt compressed bodies fail here
+  await sharp(file.path, { failOn: 'error', limitInputPixels: MAX_IMAGE_PIXELS }).stats();
+
+  return {
+    detectedFormat: detected,
+    width: meta.width,
+    height: meta.height,
+  };
+}
+
 const upload = multer({
   storage,
   fileFilter,
@@ -82,12 +163,13 @@ const upload = multer({
 });
 
 /**
- * Wraps multer upload.single('image') with clean HTTP 400/413 errors
- * and magic-byte verification of uploaded image files.
+ * Wraps multer upload.single('image') with clean HTTP 400/413 errors,
+ * magic-byte + container consistency checks, full decode verification, and cleanup.
  */
 function handleImageUpload(req, res, next) {
-  upload.single('image')(req, res, (err) => {
+  upload.single('image')(req, res, async (err) => {
     if (err) {
+      cleanupUploadedFile(req.file);
       if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
         return res.status(413).json({ error: 'Image size must not exceed 5 MB' });
       }
@@ -99,28 +181,25 @@ function handleImageUpload(req, res, next) {
     }
 
     try {
-      const fd = fs.openSync(req.file.path, 'r');
-      const header = Buffer.alloc(16);
-      const bytesRead = fs.readSync(fd, header, 0, 16, 0);
-      fs.closeSync(fd);
-
-      const detected = detectImageSignature(header.subarray(0, bytesRead));
-      if (!detected) {
-        try { fs.unlinkSync(req.file.path); } catch (_) {}
-        return res.status(400).json({ error: 'Uploaded file failed image signature verification' });
-      }
-      req.file.detectedFormat = detected;
+      const verified = await validateUploadedImageFile(req.file);
+      req.file.detectedFormat = verified.detectedFormat;
+      req.file.imageWidth = verified.width;
+      req.file.imageHeight = verified.height;
       return next();
-    } catch (readErr) {
-      try { fs.unlinkSync(req.file.path); } catch (_) {}
-      return res.status(400).json({ error: 'Failed to validate uploaded image' });
+    } catch (validationErr) {
+      cleanupUploadedFile(req.file);
+      return res.status(400).json({ error: validationErr.message || 'Failed to validate uploaded image' });
     }
   });
 }
 
 upload.handleImageUpload = handleImageUpload;
 upload.detectImageSignature = detectImageSignature;
+upload.validateUploadedImageFile = validateUploadedImageFile;
+upload.cleanupUploadedFile = cleanupUploadedFile;
 upload.MAX_IMAGE_BYTES = MAX_IMAGE_BYTES;
+upload.MAX_IMAGE_DIMENSION = MAX_IMAGE_DIMENSION;
+upload.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS;
 upload.ALLOWED_EXTENSIONS = ALLOWED_EXTENSIONS;
 upload.ALLOWED_MIME_TYPES = ALLOWED_MIME_TYPES;
 

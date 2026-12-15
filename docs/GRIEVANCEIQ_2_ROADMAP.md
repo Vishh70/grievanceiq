@@ -22,14 +22,10 @@ Each phase ends with: unit/integration/ML/regression tests, secret scan, `docs/D
 - Implemented Phase 2 security corrections (auth/rate-limit/validation on `/similarity` and `/relationship`, fail-closed `SUPABASE_SERVICE_ROLE_KEY` in production, image magic-byte validation, `.gitignore` hygiene).
 - Authored `PHASE2_BENCHMARK_REPORT.md`, `GRIEVANCEIQ_2_ARCHITECTURE.md`, `MODEL_SELECTION_REPORT.md`, and machine-readable benchmark outputs in `benchmarks/results/`.
 
-### Phase 3 — Remove External AI Inference & Build Self-Hosted Triage
-- Remove `@google/generative-ai` (`aiService.js`), `GEMINI_*` runtime dependencies, and Hugging Face Router HTTP inference (`embeddingService.js`).
-- Build self-hosted models & deterministic municipal rule/template engines for:
-  - Complaint severity scoring (`1–10`) and priority classification (`Critical/High/Medium/Low`).
-  - Safety hazard detection (multi-label hazard classifier / rule-calibrated detector).
-  - Suggested action generation & keyword extraction using validated municipal knowledge (`civic_knowledge.json`, `routing_rules.json`) and deterministic templates.
-- Update `AiSafetyIntelligence.jsx` / `ComplaintDrawer.jsx` metadata labels cleanly without redesigning the UI.
-- Verify offline end-to-end complaint processing with zero external AI keys.
+### Phase 3 — Remove External AI Inference & Build Self-Hosted Triage (COMPLETED)
+- Removed `@google/generative-ai`, Gemini runtime calls/variables (`GEMINI_API_KEY`, `GEMINI_MODEL`, `smoke_test_gemini.js`), and hosted Hugging Face Router HTTP inference (`embeddingService.js`), keeping local `Xenova/all-MiniLM-L6-v2` ONNX (`minilm-l6-v2-v1`) compatible during Phase 3.
+- Prepared `issue_id`-disjoint severity & hazard dataset (`severity_hazard_dataset_v1.csv`, `1,692` rows) with explicit rubric & provenance disclosure, trained `severity_model_v1.joblib` (`severity_hybrid_ordinal_lr_v1`) and `hazard_classifier_v1.joblib` (`hazard_logreg_v1`), and served them via authenticated `POST /predict-triage` (`ML_SERVICE_SECRET` fail-closed + `hmac.compare_digest`).
+- Implemented deterministic municipal `recommendationService.js`, single-embedding worker pipeline (`complaintWorker.js`), hardened full-decode upload validation (`upload.js`), and verified zero external AI calls in `smoke_test_self_hosted_triage.js`.
 
 ### Phase 4 — Multilingual Complaint Understanding & Downstream Retraining
 - Support English, Hindi, Marathi, Hinglish, mixed Marathi-English, and Roman-transliterated Hindi/Marathi.

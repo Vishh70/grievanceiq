@@ -134,9 +134,96 @@ def test_auth_protection_when_secret_set():
         # Without auth header
         res = c.post('/predict', json={'embedding': [0.1] * 384})
         assert res.status_code == 401
+        # Wrong Bearer token
+        res_bad = c.post('/predict', json={'embedding': [0.1] * 384}, headers={'Authorization': 'Bearer wrong_secret'})
+        assert res_bad.status_code == 401
         # With valid auth header
         res_valid = c.post('/predict', json={'embedding': [0.1] * 384}, headers={'Authorization': 'Bearer custom_secret'})
         assert res_valid.status_code == 200
     # Clean up
     app.config['TESTING'] = True
     os.environ['ML_SERVICE_SECRET'] = ''
+
+
+def test_auth_fails_closed_when_secret_missing():
+    # Deployed service must fail closed (503) if ML_SERVICE_SECRET is unset
+    prev_secret = os.environ.get('ML_SERVICE_SECRET', '')
+    prev_dev = os.environ.get('ALLOW_UNAUTHENTICATED_ML_DEV')
+    os.environ['ML_SERVICE_SECRET'] = ''
+    os.environ.pop('ALLOW_UNAUTHENTICATED_ML_DEV', None)
+    app.config['TESTING'] = True
+    app.config['ENFORCE_AUTH_IN_TEST'] = True
+    try:
+        with app.test_client() as c:
+            res = c.post('/predict-triage', json={'text': 'Broken pole', 'embedding': [0.05] * 384})
+            assert res.status_code == 503
+            res_health = c.get('/health')
+            assert res_health.status_code == 200
+            health_data = res_health.get_json()
+            assert 'ML_SERVICE_SECRET' not in json.dumps(health_data)
+            assert 'thresholds' not in health_data
+    finally:
+        app.config['ENFORCE_AUTH_IN_TEST'] = False
+        os.environ['ML_SERVICE_SECRET'] = prev_secret
+        if prev_dev is not None:
+            os.environ['ALLOW_UNAUTHENTICATED_ML_DEV'] = prev_dev
+
+
+def test_predict_triage_real_models_and_guardrails(client):
+    zero_emb = [0.0] * 384
+
+    # 1. Critical exposed electrical hazard
+    res_crit = client.post('/predict-triage', json={
+        'text': 'Exposed live electrical wire sparking in water puddle near school entrance.',
+        'embedding': zero_emb,
+        'metadata': {'upvotes': 0, 'hasImage': True}
+    })
+    assert res_crit.status_code == 200
+    crit = res_crit.get_json()
+    assert crit['severityScore'] >= 8
+    assert crit['priority'] == 'Critical'
+    assert 'exposed_live_wire' in crit['detectedHazardKeys']
+    assert crit['imageAnalyzed'] is False
+    assert crit['hasAttachedImage'] is True
+    assert crit['analysisMode'] == 'text_only_phase3'
+    assert 'severity' in crit['modelVersions'] and 'hazard' in crit['modelVersions']
+
+    # 2. Negated hazard should NOT trigger exposed_live_wire or Critical severity
+    res_neg = client.post('/predict-triage', json={
+        'text': 'Streetlight fused near library; no exposed wires and no sparking observed.',
+        'embedding': zero_emb,
+        'metadata': {'upvotes': 0, 'hasImage': False}
+    })
+    assert res_neg.status_code == 200
+    neg = res_neg.get_json()
+    assert 'exposed_live_wire' not in neg['detectedHazardKeys']
+    assert 'fire_risk' not in neg['detectedHazardKeys']
+    assert neg['priority'] in ('Low', 'Medium')
+
+    # 3. Historical/resolved complaint should be Low (1-2) & flagged for review
+    res_res = client.post('/predict-triage', json={
+        'text': 'The fallen tree and live wire reported yesterday were already cleared and repaired this morning.',
+        'embedding': zero_emb
+    })
+    assert res_res.status_code == 200
+    resolved = res_res.get_json()
+    assert resolved['severityScore'] <= 2
+    assert resolved['priority'] == 'Low'
+    assert resolved['guardrails']['resolvedHistorical'] is True
+    assert resolved['requiresReview'] is True
+
+    # 4. Ambiguous input -> provisional fallback + review required
+    res_amb = client.post('/predict-triage', json={
+        'text': 'Something broken near bus stand please check.',
+        'embedding': zero_emb
+    })
+    assert res_amb.status_code == 200
+    amb = res_amb.get_json()
+    assert amb['requiresReview'] is True
+    assert amb['provisionalRuleFallback'] is True
+
+    # 5. Payload validation bounds
+    res_bad = client.post('/predict-triage', json={'text': '', 'embedding': zero_emb})
+    assert res_bad.status_code == 400
+    res_bool = client.post('/predict-triage', json={'text': 'Valid text', 'embedding': [True] * 384})
+    assert res_bool.status_code == 400

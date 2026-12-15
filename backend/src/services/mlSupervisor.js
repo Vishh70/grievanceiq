@@ -197,6 +197,9 @@ function startMLSupervisor(options = {}) {
   }
 
   process.env.ML_SERVICE_URL = 'http://127.0.0.1:5001';
+  if (!process.env.ML_SERVICE_SECRET && process.env.NODE_ENV !== 'production') {
+    process.env.ML_SERVICE_SECRET = require('crypto').randomBytes(32).toString('hex');
+  }
 
   // Check binary and script existence unless a custom mock spawn is injected
   if (!options.spawn && (!fs.existsSync(customPython) || !fs.existsSync(customScript))) {

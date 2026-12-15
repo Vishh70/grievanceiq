@@ -54,7 +54,7 @@ const InteractivePipeline = () => {
     {
       id: 1,
       title: '02. AI Multi-Label Triage',
-      tag: 'Gemini + MiniLM',
+      tag: 'Self-Hosted ML + MiniLM',
       icon: <Zap size={20} color="#d97706" />,
       short: 'Instant multi-hazard identification and quantitative severity scoring (1-10).'
     },
@@ -224,7 +224,7 @@ const InteractivePipeline = () => {
                 Multi-Label Classifier & Hazard Index Assessment
               </h3>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.98rem', lineHeight: 1.6, marginBottom: '1.5rem' }}>
-                Rather than forcing complex civic issues into a single rigid folder, our dual AI pipeline combines Gemini Vision with 9 calibrated scikit-learn Logistic Regression models to identify overlapping hazards simultaneously.
+                Rather than forcing complex civic issues into a single rigid folder, our self-hosted AI pipeline combines MiniLM semantic embeddings with calibrated scikit-learn hazard, severity, and 9-label classifiers simultaneously.
               </p>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>

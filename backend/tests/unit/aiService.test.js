@@ -1,263 +1,117 @@
 // tests/unit/aiService.test.js
-const {
-  analyzeComplaint,
-  extractJson,
-  getModel,
-  resetQuotaState,
-  FALLBACK_RESPONSE
-} = require('../../src/services/aiService');
+// Self-hosted Phase 3 Triage Orchestrator Tests (zero external AI dependencies).
 
-jest.mock('@google/generative-ai');
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+jest.mock('../../src/services/embeddingService', () => ({
+  generateEmbedding: jest.fn()
+}));
 
-describe('AI Service Unit Tests (Gemini Triage)', () => {
-  const originalEnv = process.env;
+jest.mock('../../src/services/mlService', () => {
+  const actual = jest.requireActual('../../src/services/mlService');
+  return {
+    ...actual,
+    predictTriage: jest.fn()
+  };
+});
 
+const { analyzeComplaint } = require('../../src/services/aiService');
+const { generateEmbedding } = require('../../src/services/embeddingService');
+const { predictTriage } = require('../../src/services/mlService');
+
+describe('Self-Hosted AI Triage Service Unit Tests', () => {
   beforeEach(() => {
-    jest.resetModules();
-    resetQuotaState();
-    process.env = { ...originalEnv };
     jest.clearAllMocks();
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_MODEL;
+    delete process.env.HF_TOKEN;
+    delete process.env.HF_API_KEY;
+    delete process.env.HUGGINGFACE_API_KEY;
   });
 
-  afterAll(() => {
-    process.env = originalEnv;
+  it('reuses caller-supplied 384-d MiniLM embedding without recomputing it', async () => {
+    const precomputed = new Array(384).fill(0.05);
+    predictTriage.mockResolvedValue({
+      severityScore: 9,
+      priority: 'Critical',
+      priorityProbabilities: { Low: 0.01, Medium: 0.02, High: 0.07, Critical: 0.9 },
+      detectedHazardKeys: ['exposed_live_wire', 'accident_risk'],
+      safetyHazards: ['Exposed Live Electrical Wire', 'Accident Risk'],
+      issueLabels: ['electric_pole_flag'],
+      issueTypes: ['Electric Pole'],
+      issueProbabilities: { electric_pole_flag: 0.97 },
+      departments: ['Electricity Department'],
+      issueFallbackUsed: false,
+      confidence: 0.9,
+      confidenceMargin: 0.83,
+      requiresReview: true,
+      reviewReasons: [],
+      provisionalRuleFallback: false,
+      evidence: ['Exposed Live Electrical Wire (p=0.96)'],
+      guardrails: { resolvedHistorical: false, suppressedNegatedHazards: [], ambiguousInput: false },
+      imageAnalyzed: false,
+      analysisMode: 'text_only_phase3',
+      modelVersions: { embedding: 'minilm-l6-v2-v1', severity: 'severity_hybrid_ordinal_lr_v1' }
+    });
+
+    const result = await analyzeComplaint(
+      'Sparking live wire fallen outside primary school gate.',
+      'base64_attached_img',
+      'image/jpeg',
+      { embedding: precomputed, metadata: { upvotes: 2 } }
+    );
+
+    expect(generateEmbedding).not.toHaveBeenCalled();
+    expect(predictTriage).toHaveBeenCalledTimes(1);
+    expect(predictTriage).toHaveBeenCalledWith(
+      'Sparking live wire fallen outside primary school gate.',
+      precomputed,
+      { hasImage: true, upvotes: 2 }
+    );
+    expect(result.category).toBe('Electricity');
+    expect(result.priority).toBe('Critical');
+    expect(result.severityScore).toBe(9);
+    expect(result.recommendedDepartment).toBe('Electricity Department');
+    expect(result.safetyHazards).toEqual(['Exposed Live Electrical Wire', 'Accident Risk']);
+    expect(result.suggestedAction).toContain('[Electricity Department - Electric Pole]');
+    expect(result.imageAnalyzed).toBe(false);
+    expect(result.hasAttachedImage).toBe(true);
+    expect(result.analysisMode).toBe('text_only_phase3');
+    expect(result.modelVersions.recommendation).toBe('deterministic_municipal_kb_v1');
+    expect(result.mlPrediction.serviceAvailable).toBe(true);
   });
 
-  describe('Model Configuration', () => {
-    it('uses gemini-3.8-flash as the default model when GEMINI_MODEL is not set', () => {
-      delete process.env.GEMINI_MODEL;
-      process.env.GEMINI_API_KEY = 'test_key';
-      
-      const mockGetGenerativeModel = jest.fn();
-      GoogleGenerativeAI.mockImplementation(() => ({
-        getGenerativeModel: mockGetGenerativeModel
-      }));
-
-      getModel();
-      expect(mockGetGenerativeModel).toHaveBeenCalledWith({ model: 'gemini-3.8-flash' });
+  it('generates local MiniLM embedding once if caller omits precomputed vector', async () => {
+    const generated = new Array(384).fill(0.08);
+    generateEmbedding.mockResolvedValue(generated);
+    predictTriage.mockResolvedValue({
+      severityScore: 6,
+      priority: 'High',
+      detectedHazardKeys: ['structural_damage'],
+      safetyHazards: ['Structural Damage / Collapse Risk'],
+      issueLabels: ['road_damage_flag'],
+      issueTypes: ['Road Damage'],
+      departments: ['Road Department'],
+      issueProbabilities: { road_damage_flag: 0.94 },
+      issueFallbackUsed: false,
+      guardrails: { resolvedHistorical: false, suppressedNegatedHazards: [], ambiguousInput: false }
     });
 
-    it('respects custom GEMINI_MODEL environment variable', () => {
-      process.env.GEMINI_MODEL = 'gemini-3.6-flash';
-      process.env.GEMINI_API_KEY = 'test_key';
-
-      const mockGetGenerativeModel = jest.fn();
-      GoogleGenerativeAI.mockImplementation(() => ({
-        getGenerativeModel: mockGetGenerativeModel
-      }));
-
-      getModel();
-      expect(mockGetGenerativeModel).toHaveBeenCalledWith({ model: 'gemini-3.6-flash' });
-    });
+    const result = await analyzeComplaint('Deep pothole near main market road.');
+    expect(generateEmbedding).toHaveBeenCalledTimes(1);
+    expect(result.category).toBe('Roads');
+    expect(result.priority).toBe('High');
+    expect(result.recommendedDepartment).toBe('Road Department');
   });
 
-  describe('extractJson Helper', () => {
-    it('extracts and parses valid JSON without code fences', () => {
-      const raw = '{"category":"Roads","priority":"High"}';
-      const parsed = extractJson(raw);
-      expect(parsed).toEqual({ category: 'Roads', priority: 'High' });
-    });
+  it('propagates ML triage service unavailability instead of fabricating fallback predictions', async () => {
+    const precomputed = new Array(384).fill(0.04);
+    predictTriage.mockRejectedValue(new Error('ML Triage Service unavailable: ECONNREFUSED'));
 
-    it('extracts and parses JSON wrapped in markdown ```json ... ``` fences', () => {
-      const raw = '```json\n{\n  "category": "Water Supply",\n  "severityScore": 7\n}\n```';
-      const parsed = extractJson(raw);
-      expect(parsed).toEqual({ category: 'Water Supply', severityScore: 7 });
-    });
-
-    it('throws when the content is malformed JSON', () => {
-      const raw = '```json\n{ invalid json content }\n```';
-      expect(() => extractJson(raw)).toThrow('Failed to parse Gemini response as JSON.');
-    });
+    await expect(
+      analyzeComplaint('Broken water main flooding Main Road', null, null, { embedding: precomputed })
+    ).rejects.toThrow('ML Triage Service unavailable');
   });
 
-  describe('analyzeComplaint Function', () => {
-    it('returns fallback immediately when GEMINI_API_KEY is missing', async () => {
-      delete process.env.GEMINI_API_KEY;
-
-      const result = await analyzeComplaint('Pothole on the road');
-      expect(result).toEqual(FALLBACK_RESPONSE);
-      expect(result.category).toBe('Other');
-      expect(result.priority).toBe('Medium');
-      expect(result.severityScore).toBe(5);
-      expect(result.suggestedAction).toBe('Field inspection and municipal assessment required');
-    });
-
-    it('handles valid API response and formats structured triage output correctly', async () => {
-      process.env.GEMINI_API_KEY = 'valid_key';
-
-      const mockGenerateContent = jest.fn().mockResolvedValue({
-        response: {
-          text: () => JSON.stringify({
-            category: 'Roads',
-            priority: 'Critical',
-            recommendedDepartment: 'Road Department',
-            keywords: ['pothole', 'accident', 'MG Road'],
-            severityScore: 9,
-            safetyHazards: ['Traffic Obstruction', 'Accident Hazard'],
-            suggestedAction: 'Immediate asphalt patching required'
-          })
-        }
-      });
-
-      GoogleGenerativeAI.mockImplementation(() => ({
-        getGenerativeModel: () => ({
-          generateContent: mockGenerateContent
-        })
-      }));
-
-      const result = await analyzeComplaint('Deep pothole causing accidents on MG Road');
-
-      expect(mockGenerateContent).toHaveBeenCalledTimes(1);
-      expect(result).toEqual({
-        category: 'Roads',
-        priority: 'Critical',
-        recommendedDepartment: 'Road Department',
-        keywords: ['pothole', 'accident', 'MG Road'],
-        severityScore: 9,
-        safetyHazards: ['Traffic Obstruction', 'Accident Hazard'],
-        suggestedAction: 'Immediate asphalt patching required'
-      });
-    });
-
-    it('handles malformed JSON from API by falling back gracefully without crashing', async () => {
-      process.env.GEMINI_API_KEY = 'valid_key';
-
-      const mockGenerateContent = jest.fn().mockResolvedValue({
-        response: {
-          text: () => 'Sorry, I cannot analyze this request right now.'
-        }
-      });
-
-      GoogleGenerativeAI.mockImplementation(() => ({
-        getGenerativeModel: () => ({
-          generateContent: mockGenerateContent
-        })
-      }));
-
-      const result = await analyzeComplaint('Some issue');
-      expect(result).toEqual(FALLBACK_RESPONSE);
-    });
-
-    it('handles API network/auth error by returning fallback', async () => {
-      process.env.GEMINI_API_KEY = 'valid_key';
-
-      const mockGenerateContent = jest.fn().mockRejectedValue(new Error('Network error or quota exceeded'));
-
-      GoogleGenerativeAI.mockImplementation(() => ({
-        getGenerativeModel: () => ({
-          generateContent: mockGenerateContent
-        })
-      }));
-
-      const result = await analyzeComplaint('Some issue');
-      expect(result).toEqual(FALLBACK_RESPONSE);
-    });
-
-    it('clamps or defaults invalid severityScore to 5', async () => {
-      process.env.GEMINI_API_KEY = 'valid_key';
-
-      const mockGenerateContent = jest.fn().mockResolvedValue({
-        response: {
-          text: () => JSON.stringify({
-            category: 'Electricity',
-            priority: 'High',
-            recommendedDepartment: 'Electricity Department',
-            keywords: ['wire'],
-            severityScore: 99, // Out of range 1-10
-            safetyHazards: ['Shock'],
-            suggestedAction: 'Isolate wire'
-          })
-        }
-      });
-
-      GoogleGenerativeAI.mockImplementation(() => ({
-        getGenerativeModel: () => ({
-          generateContent: mockGenerateContent
-        })
-      }));
-
-      const result = await analyzeComplaint('Sparking wire');
-      expect(result.severityScore).toBe(5);
-    });
-
-    it('recovers via fallback model when primary model returns 503 high demand spike', async () => {
-      process.env.GEMINI_API_KEY = 'valid_key';
-      process.env.GEMINI_MODEL = 'gemini-3.8-flash';
-      process.env.GEMINI_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
-      process.env.GEMINI_MAX_RETRIES = '0'; // Fast execution in unit test
-
-      const mockPrimaryGen = jest.fn().mockRejectedValue(new Error('[503 Service Unavailable] This model is currently experiencing high demand.'));
-      const mockFallbackGen = jest.fn().mockResolvedValue({
-        response: {
-          text: () => JSON.stringify({
-            category: 'Electricity',
-            priority: 'Critical',
-            recommendedDepartment: 'Electrical Dept',
-            keywords: ['spark', 'wire'],
-            severityScore: 10,
-            safetyHazards: ['Shock'],
-            suggestedAction: 'Repair immediately'
-          })
-        }
-      });
-
-      GoogleGenerativeAI.mockImplementation(() => ({
-        getGenerativeModel: jest.fn(({ model }) => {
-          if (model === 'gemini-3.8-flash') {
-            return { generateContent: mockPrimaryGen };
-          }
-          return { generateContent: mockFallbackGen };
-        })
-      }));
-
-      const result = await analyzeComplaint('Live sparking wire');
-      expect(mockPrimaryGen).toHaveBeenCalled();
-      expect(mockFallbackGen).toHaveBeenCalled();
-      expect(result.category).toBe('Electricity');
-      expect(result.priority).toBe('Critical');
-      expect(result.severityScore).toBe(10);
-    });
-
-    it('activates quota cooldown on 429 without retrying primary model and routes subsequent calls straight to fallback', async () => {
-      process.env.GEMINI_API_KEY = 'valid_key';
-      process.env.GEMINI_MODEL = 'gemini-3.8-flash';
-      process.env.GEMINI_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
-      process.env.GEMINI_MAX_RETRIES = '2';
-
-      const mockPrimaryGen = jest.fn().mockRejectedValue(new Error('[429 ] Quota exceeded for metric: generate_content_free_tier_requests'));
-      const mockFallbackGen = jest.fn().mockResolvedValue({
-        response: {
-          text: () => JSON.stringify({
-            category: 'Drainage',
-            priority: 'High',
-            recommendedDepartment: 'Drainage Department',
-            keywords: ['drain', 'flood'],
-            severityScore: 7,
-            safetyHazards: ['Waterlogging'],
-            suggestedAction: 'Clear storm drain'
-          })
-        }
-      });
-
-      GoogleGenerativeAI.mockImplementation(() => ({
-        getGenerativeModel: jest.fn(({ model }) => {
-          if (model === 'gemini-3.8-flash') {
-            return { generateContent: mockPrimaryGen };
-          }
-          return { generateContent: mockFallbackGen };
-        })
-      }));
-
-      const first = await analyzeComplaint('Blocked drain');
-      expect(mockPrimaryGen).toHaveBeenCalledTimes(1); // No retry on 429 quota error
-      expect(mockFallbackGen).toHaveBeenCalledTimes(1);
-      expect(first.category).toBe('Drainage');
-
-      const second = await analyzeComplaint('Another blocked drain');
-      expect(mockPrimaryGen).toHaveBeenCalledTimes(1); // Skipped via cooldown
-      expect(mockFallbackGen).toHaveBeenCalledTimes(2);
-      expect(second.category).toBe('Drainage');
-    });
+  it('rejects empty complaint text immediately', async () => {
+    await expect(analyzeComplaint('   ')).rejects.toThrow('Complaint text is required');
   });
 });

@@ -312,11 +312,11 @@ export default function ComplaintDrawer({
                 )}
               </div>
 
-              {/* Generative AI Assessment (Gemini Triage) */}
+              {/* Self-Hosted AI Triage Assessment */}
               <div className="admin-drawer-section">
                 <div className="admin-drawer-section-title">
                   <Sparkles size={15} color="#d97706" />
-                  <span>Generative AI Triage Assessment</span>
+                  <span>Self-Hosted AI Triage Assessment</span>
                 </div>
 
                 <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 'var(--admin-radius-sm)', padding: '1rem', marginBottom: '1rem' }}>

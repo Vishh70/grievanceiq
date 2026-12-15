@@ -1,0 +1,17 @@
+component,metric,value,unit,notes
+severity_model_v1.joblib,artifact_size,40.62,KB,Hybrid Ordinal + Balanced LR (SHA-256 1EA47692...)
+hazard_classifier_v1.joblib,artifact_size,28.45,KB,9x Independent LogisticRegression (SHA-256 593FAD2D...)
+grievanceiq_ml_phase3,cold_start,4874.6,ms,Local Windows Python Flask startup (/health)
+grievanceiq_ml_phase3,idle_rss,124.75,MB,Includes 9-label + 150-tree RF + severity + hazard models
+grievanceiq_ml_phase3,peak_rss,153.75,MB,After 140 sequential + c=4 /predict-triage requests
+grievanceiq_ml_phase3,triage_avg,25.30,ms,Sequential POST /predict-triage (N=100)
+grievanceiq_ml_phase3,triage_p50,26.66,ms,Sequential POST /predict-triage (N=100)
+grievanceiq_ml_phase3,triage_p95,37.28,ms,Sequential POST /predict-triage (N=100)
+grievanceiq_ml_phase3,triage_c4_effective_rps,42.33,rps,Bounded concurrency c=4 (40 requests)
+node_e2e_self_hosted,first_call_e2e,886.43,ms,Includes Xenova/all-MiniLM-L6-v2 lazy pipeline init
+node_e2e_self_hosted,steady_rss,189.94,MB,Node process with MiniLM ONNX active
+node_e2e_self_hosted,e2e_avg,30.19,ms,MiniLM + Python /predict-triage + Recommendation Engine (N=25)
+node_e2e_self_hosted,e2e_p50,30.36,ms,Sequential end-to-end (N=25)
+node_e2e_self_hosted,e2e_p95,34.28,ms,Sequential end-to-end (N=25)
+node_e2e_self_hosted,e2e_c2_p95,75.38,ms,Concurrency c=2 (N=10)
+node_e2e_self_hosted,recovery_restart,4750,ms,Explicit fail on stop + clean recovery on ML restart
