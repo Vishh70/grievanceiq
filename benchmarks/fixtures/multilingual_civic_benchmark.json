@@ -1,0 +1,162 @@
+{
+  "provenance": "Synthetic multi-lingual civic complaint evaluation fixture authored for GrievanceIQ 2.0 Phase 2 benchmarking. No private citizen records or external datasets included.",
+  "languages": ["en", "hi", "mr", "hinglish", "mr_en", "hi_roman", "mr_roman"],
+  "clusters": [
+    {
+      "cluster_id": "C1_POTHOLE_MG_ROAD",
+      "category": "Road Damage",
+      "location": "MG Road Bus Stop",
+      "items": [
+        { "id": "C1_en", "lang": "en", "text": "Deep dangerous pothole on MG Road right outside the central bus stop causing two-wheeler accidents." },
+        { "id": "C1_hi", "lang": "hi", "text": "एमजी रोड सेंट्रल बस स्टॉप के ठीक बाहर सड़क पर बहुत गहरा गड्ढा है जिससे दोपहिया वाहन दुर्घटनाग्रस्त हो रहे हैं।" },
+        { "id": "C1_mr", "lang": "mr", "text": "एमजी रोडवरील मध्यवर्ती बस स्टॉपच्या अगदी समोर रस्त्यावर मोठा खड्डा पडला असून दुचाकी अपघात होत आहेत." },
+        { "id": "C1_hinglish", "lang": "hinglish", "text": "MG Road central bus stop ke bilkul bahar road pe bahut deep pothole hai, two-wheeler accidents ho rahe hain." },
+        { "id": "C1_mr_en", "lang": "mr_en", "text": "MG Road bus stop chya samor road var motha pothole padla ahe, bike riders che accidents hot ahet." },
+        { "id": "C1_hi_roman", "lang": "hi_roman", "text": "MG Road bus stop ke paas sadak par bahut gehra gaddha hai jisse bike fisal kar gir rahi hai." },
+        { "id": "C1_mr_roman", "lang": "mr_roman", "text": "MG Road bas stop jawal rastyavar motha khadda padla ahe ani tyamule apghat hot ahet." }
+      ]
+    },
+    {
+      "cluster_id": "C2_WATER_LEAK_SHIVAJI_NAGAR",
+      "category": "Water Leakage",
+      "location": "Shivaji Nagar Lane 4",
+      "items": [
+        { "id": "C2_en", "lang": "en", "text": "Main drinking water pipeline burst in Shivaji Nagar Lane 4, clean water has been flooding the street since morning." },
+        { "id": "C2_hi", "lang": "hi", "text": "शिवाजी नगर लेन 4 में पीने के पानी की मुख्य पाइपलाइन फट गई है और सुबह से सड़क पर पानी बह रहा है।" },
+        { "id": "C2_mr", "lang": "mr", "text": "शिवाजी नगर लेन ४ मध्ये पिण्याच्या पाण्याची मुख्य पाईपलाईन फुटली असून सकाळपासून रस्त्यावर पाणी वाहत आहे." },
+        { "id": "C2_hinglish", "lang": "hinglish", "text": "Shivaji Nagar Lane 4 mein drinking water ki main pipeline burst ho gayi hai, subah se road par paani beh raha hai." },
+        { "id": "C2_mr_en", "lang": "mr_en", "text": "Shivaji Nagar Lane 4 madhe drinking water pipeline footli ahe ani sakal pasun rastyavar pani vahat ahe." },
+        { "id": "C2_hi_roman", "lang": "hi_roman", "text": "Shivaji Nagar gali 4 mein peene ke paani ki pipe phat gayi hai aur bahut paani barbaad ho raha hai." },
+        { "id": "C2_mr_roman", "lang": "mr_roman", "text": "Shivaji Nagar lane 4 madhe pinyachya panyachi main pipeline futli ahe ani pani rastyavar yet ahe." }
+      ]
+    },
+    {
+      "cluster_id": "C3_LIVE_WIRE_SCHOOL_GATE",
+      "category": "Electric Pole",
+      "location": "Vidya Mandir School Gate",
+      "items": [
+        { "id": "C3_en", "lang": "en", "text": "High-voltage live electric wire snapped and hanging dangerously from a tilted pole near Vidya Mandir school gate." },
+        { "id": "C3_hi", "lang": "hi", "text": "विद्या मंदिर स्कूल गेट के पास झुके हुए बिजली के खंभे से हाई-वोल्टेज तार टूटकर खतरनाक तरीके से लटक रहा है।" },
+        { "id": "C3_mr", "lang": "mr", "text": "विद्या मंदिर शाळेच्या गेटजवळ झुकलेल्या विजेच्या खांबावरून जिवंत हाय-व्होल्टेज तार तुटून धोकादायकरीत्या लटकत आहे." },
+        { "id": "C3_hinglish", "lang": "hinglish", "text": "Vidya Mandir school gate ke paas tilted electric pole se live high-voltage wire toot kar latak raha hai, bahut khatra hai." },
+        { "id": "C3_mr_en", "lang": "mr_en", "text": "Vidya Mandir school gate javal electric pole vakda zala ahe ani live wire khali latkat ahe, motha dhoka ahe." },
+        { "id": "C3_hi_roman", "lang": "hi_roman", "text": "Vidya Mandir school ke gate ke paas bijli ke khambhe se taar toot kar latak raha hai, current lagne ka dar hai." },
+        { "id": "C3_mr_roman", "lang": "mr_roman", "text": "Vidya Mandir shalecya gate javal vijechya khambavarun jivant taar tutun khali latkat ahe." }
+      ]
+    },
+    {
+      "cluster_id": "C4_DRAINAGE_OVERFLOW_MARKET",
+      "category": "Drainage",
+      "location": "Gandhi Market Back Lane",
+      "items": [
+        { "id": "C4_en", "lang": "en", "text": "Blocked underground sewer line overflowing with foul sewage water in Gandhi Market back lane." },
+        { "id": "C4_hi", "lang": "hi", "text": "गांधी मार्केट की पिछली गली में सीवर लाइन जाम होने से गंदा बदबूदार पानी सड़क पर बह रहा है।" },
+        { "id": "C4_mr", "lang": "mr", "text": "गांधी मार्केटच्या मागील गल्लीत गटाराची लाईन तुंबल्यामुळे घाण दुर्गंधीयुक्त पाणी रस्त्यावर ओसंडून वाहत आहे." },
+        { "id": "C4_hinglish", "lang": "hinglish", "text": "Gandhi Market back lane mein drainage line block hai aur ganda sewage water overflow ho raha hai." },
+        { "id": "C4_mr_en", "lang": "mr_en", "text": "Gandhi Market back lane madhe drainage block zalyamule ghaan sewage pani rastyavar overflow hot ahe." },
+        { "id": "C4_hi_roman", "lang": "hi_roman", "text": "Gandhi Market ke peeche nali aur sewer jam ho gaya hai, ganda badboodar paani bahar aa raha hai." },
+        { "id": "C4_mr_roman", "lang": "mr_roman", "text": "Gandhi Market chya mage gatar tumblyamule ghaan ani durgandhiyukta pani rastyavar vahat ahe." }
+      ]
+    },
+    {
+      "cluster_id": "C5_GARBAGE_HOSPITAL",
+      "category": "Garbage",
+      "location": "Civil Hospital Main Gate",
+      "items": [
+        { "id": "C5_en", "lang": "en", "text": "Huge pile of uncollected rotting garbage and medical waste dumped outside Civil Hospital gate for four days." },
+        { "id": "C5_hi", "lang": "hi", "text": "सिविल अस्पताल के गेट के बाहर चार दिनों से सड़ा हुआ कचरा नहीं उठाया गया है, बदबू और मच्छर फैल रहे हैं।" },
+        { "id": "C5_mr", "lang": "mr", "text": "सिव्हिल हॉस्पिटलच्या प्रवेशद्वाराबाहेर चार दिवसांपासून सडलेला कचरा उचलला नाही, दुर्गंधी पसरली आहे." },
+        { "id": "C5_hinglish", "lang": "hinglish", "text": "Civil Hospital gate ke bahar 4 din se garbage collect nahi hua hai, kachra sad raha hai aur bahut badboo hai." },
+        { "id": "C5_mr_en", "lang": "mr_en", "text": "Civil Hospital gate baher 4 divas pasun garbage uchalla nahi, kachryacha motha dhig saachla ahe." },
+        { "id": "C5_hi_roman", "lang": "hi_roman", "text": "Civil Hospital ke bahar char din se kachra pada hai, gaadi nahi aayi aur bahut badboo aa rahi hai." },
+        { "id": "C5_mr_roman", "lang": "mr_roman", "text": "Civil Hospital chya darwaja baher char divasanpasun kachra padla ahe ani kachra gadi aali nahi." }
+      ]
+    },
+    {
+      "cluster_id": "C6_STREETLIGHT_STATION",
+      "category": "Streetlight",
+      "location": "Railway Station Approach Road",
+      "items": [
+        { "id": "C6_en", "lang": "en", "text": "All twelve streetlights on Railway Station approach road are non-functional, leaving commuters in pitch darkness at night." },
+        { "id": "C6_hi", "lang": "hi", "text": "रेलवे स्टेशन अप्रोच रोड की सभी बारह स्ट्रीटलाइट्स बंद पड़ी हैं, रात में पूरा रास्ता अंधेरे में रहता है।" },
+        { "id": "C6_mr", "lang": "mr", "text": "रेल्वे स्टेशन अप्रोच रोडवरील सर्व बारा स्ट्रीटलाईट्स बंद आहेत, रात्री संपूर्ण रस्त्यावर अंधार असतो." },
+        { "id": "C6_hinglish", "lang": "hinglish", "text": "Railway Station approach road ki saari streetlights band hain, raat ko poora darkness rehta hai." },
+        { "id": "C6_mr_en", "lang": "mr_en", "text": "Railway Station approach road varil saglya streetlights band ahet, ratri khup andhar asto." },
+        { "id": "C6_hi_roman", "lang": "hi_roman", "text": "Railway station road par sabhi light kharab hai aur raat mein bilkul andhera rehta hai." },
+        { "id": "C6_mr_roman", "lang": "mr_roman", "text": "Railway station rastyavaril sarva dive band ahet ani ratri purna andhar asto." }
+      ]
+    },
+    {
+      "cluster_id": "C7_FLOODING_SUBWAY",
+      "category": "Roadside Flooding",
+      "location": "Kothrud Underpass",
+      "items": [
+        { "id": "C7_en", "lang": "en", "text": "Knee-deep rainwater flooding inside Kothrud underpass has submerged cars and completely halted traffic." },
+        { "id": "C7_hi", "lang": "hi", "text": "कोथरूड अंडरपास में घुटनों तक बारिश का पानी भर गया है जिससे गाड़ियां डूब रही हैं और ट्रैफिक रुक गया है।" },
+        { "id": "C7_mr", "lang": "mr", "text": "कोथरूड अंडरपासमध्ये गुडघ्यापर्यंत पावसाचे पाणी साचले असून गाड्या अडकल्या आहेत आणि वाहतूक ठप्प झाली आहे." },
+        { "id": "C7_hinglish", "lang": "hinglish", "text": "Kothrud underpass mein knee-deep rainwater flooding ho gayi hai, cars doob rahi hain aur traffic jam hai." },
+        { "id": "C7_mr_en", "lang": "mr_en", "text": "Kothrud underpass madhe pavsache pani saachun flooding zali ahe, traffic purna thambala ahe." },
+        { "id": "C7_hi_roman", "lang": "hi_roman", "text": "Kothrud underpass mein baarish ka paani ghutno tak bhar gaya hai, gaadiyan phans gayi hain." },
+        { "id": "C7_mr_roman", "lang": "mr_roman", "text": "Kothrud underpass madhe gudghyaparyant pavsache pani bharle ahe ani vahatuk thambali ahe." }
+      ]
+    },
+    {
+      "cluster_id": "C8_TREE_HAZARD_PARK",
+      "category": "Tree Hazard",
+      "location": "Nehru Park Corner",
+      "items": [
+        { "id": "C8_en", "lang": "en", "text": "A huge banyan tree fell across Nehru Park corner road after the storm, crushing a parked vehicle and blocking traffic." },
+        { "id": "C8_hi", "lang": "hi", "text": "तूफान के बाद नेहरू पार्क कॉर्नर पर एक बड़ा बरगद का पेड़ सड़क पर गिर गया है जिससे रास्ता पूरी तरह बंद है।" },
+        { "id": "C8_mr", "lang": "mr", "text": "वादळानंतर नेहरू पार्क कोपऱ्यावर एक मोठे वडाचे झाड रस्त्यावर पडले असून रस्ता पूर्णपणे बंद झाला आहे." },
+        { "id": "C8_hinglish", "lang": "hinglish", "text": "Storm ke baad Nehru Park corner pe bada tree gir gaya hai, car crush ho gayi aur road block hai." },
+        { "id": "C8_mr_en", "lang": "mr_en", "text": "Nehru Park corner var vadala nantar motha tree rastyavar padla ahe, road completely block zala ahe." },
+        { "id": "C8_hi_roman", "lang": "hi_roman", "text": "Toofan ke baad Nehru Park ke mod par bada ped sadak par gir gaya hai aur rasta band hai." },
+        { "id": "C8_mr_roman", "lang": "mr_roman", "text": "Vadala nantar Nehru Park kopryavar mothe zad rastyavar padle ahe ani rasta band ahe." }
+      ]
+    }
+  ],
+  "hard_negatives": [
+    {
+      "id": "HN1",
+      "anchor_cluster": "C1_POTHOLE_MG_ROAD",
+      "reason": "Same location (MG Road bus stop) but completely different issue (uncollected garbage vs pothole)",
+      "text_a": "Deep dangerous pothole on MG Road right outside the central bus stop causing two-wheeler accidents.",
+      "text_b": "Overflowing garbage bin outside MG Road central bus stop attracting stray dogs and flies."
+    },
+    {
+      "id": "HN2",
+      "anchor_cluster": "C2_WATER_LEAK_SHIVAJI_NAGAR",
+      "reason": "Both mention water flooding street, but one is clean drinking water pipeline burst and the other is foul sewer/drainage overflow at different location",
+      "text_a": "Main drinking water pipeline burst in Shivaji Nagar Lane 4, clean water has been flooding the street since morning.",
+      "text_b": "Blocked underground sewer line overflowing with foul sewage water in Gandhi Market back lane."
+    },
+    {
+      "id": "HN3",
+      "anchor_cluster": "C3_LIVE_WIRE_SCHOOL_GATE",
+      "reason": "Both mention poles and electricity/lights, but live high-voltage hazard at school vs non-functional streetlights at railway station",
+      "text_a": "High-voltage live electric wire snapped and hanging dangerously from a tilted pole near Vidya Mandir school gate.",
+      "text_b": "All twelve streetlights on Railway Station approach road are non-functional, leaving commuters in pitch darkness at night."
+    },
+    {
+      "id": "HN4",
+      "anchor_cluster": "C7_FLOODING_SUBWAY",
+      "reason": "Same location Kothrud underpass, different issue (broken traffic signal vs rainwater flooding)",
+      "text_a": "Knee-deep rainwater flooding inside Kothrud underpass has submerged cars and completely halted traffic.",
+      "text_b": "Traffic signal at Kothrud underpass junction has been stuck on red in all directions since yesterday."
+    },
+    {
+      "id": "HN5",
+      "anchor_cluster": "C1_POTHOLE_MG_ROAD",
+      "reason": "Hinglish pothole at MG Road vs Hinglish garbage at MG Road (lexical location overlap trap)",
+      "text_a": "MG Road central bus stop ke bilkul bahar road pe bahut deep pothole hai, two-wheeler accidents ho rahe hain.",
+      "text_b": "MG Road central bus stop ke bahar kachra jama hai, municipal van do din se nahi aayi."
+    },
+    {
+      "id": "HN6",
+      "anchor_cluster": "C2_WATER_LEAK_SHIVAJI_NAGAR",
+      "reason": "Marathi clean water leak vs Marathi drainage overflow",
+      "text_a": "शिवाजी नगर लेन ४ मध्ये पिण्याच्या पाण्याची मुख्य पाईपलाईन फुटली असून सकाळपासून रस्त्यावर पाणी वाहत आहे.",
+      "text_b": "गांधी मार्केटच्या मागील गल्लीत गटाराची लाईन तुंबल्यामुळे घाण दुर्गंधीयुक्त पाणी रस्त्यावर ओसंडून वाहत आहे."
+    }
+  ]
+}

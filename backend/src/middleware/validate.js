@@ -32,6 +32,30 @@ const googleLoginSchema = z.object({
   })
 });
 
+const similaritySchema = z.object({
+  body: z.object({
+    textA: z.string().trim().min(1, 'Both textA and textB are required strings.').max(2000),
+    textB: z.string().trim().min(1, 'Both textA and textB are required strings.').max(2000),
+  })
+});
+
+const complaintPairInputSchema = z.object({
+  text: z.string().max(2000).optional(),
+  category: z.string().max(100).optional(),
+  ml_labels: z.array(z.string()).optional(),
+  location_lat: z.union([z.number(), z.string()]).nullable().optional(),
+  location_lng: z.union([z.number(), z.string()]).nullable().optional(),
+  created_at: z.string().optional(),
+  embedding_vector: z.array(z.number()).optional(),
+}).passthrough();
+
+const relationshipSchema = z.object({
+  body: z.object({
+    complaintA: complaintPairInputSchema,
+    complaintB: complaintPairInputSchema,
+  })
+});
+
 const validate = (schema) => async (req, res, next) => {
   try {
     await schema.parseAsync({
@@ -47,4 +71,12 @@ const validate = (schema) => async (req, res, next) => {
   }
 };
 
-module.exports = { validate, registerSchema, loginSchema, complaintSchema, googleLoginSchema };
+module.exports = {
+  validate,
+  registerSchema,
+  loginSchema,
+  complaintSchema,
+  googleLoginSchema,
+  similaritySchema,
+  relationshipSchema,
+};

@@ -102,3 +102,17 @@
 | `backend/data/relationship_features.json` | 3,000 pairs | Older 3k subset used by `train_relationship.py` & `calibrate_relationship.py`. |
 | `backend/data/real_complaint_pairs.json` | 30 pairs | Hand-crafted evaluation pairs used by `run_research_evaluation.js`. |
 | `backend/data/evaluation_cases.json` | 3 groups | Deterministic verification cases. |
+| `benchmarks/fixtures/multilingual_civic_benchmark.json` | 56 items + 6 hard negs | Phase 2 synthetic cross-lingual fixture (`en`, `hi`, `mr`, `hinglish`, `mr_en`, `hi_roman`, `mr_roman`). |
+| `benchmarks/fixtures/generate_civic_images.js` | 40 generated images (8×5) | Phase 2 deterministic synthetic SVG/JPEG/WebP civic scene generator (`pHash`/`dHash` & vision encoder benchmarks). |
+
+---
+
+## 4. Phase 2 Shortlisted Models (Pending Training / Integration in Phases 4–6)
+
+| Candidate | Status | Measured Specs | Notes |
+| :--- | :--- | :--- | :--- |
+| `Xenova/multilingual-e5-small` (quantized int8 ONNX + `sentencepiece.bpe.model`) | **Selected for Phase 4** | 384-d, `117.67 MB`, `9.82 ms` avg, `1.0000` Recall@1, `305.8 MB` steady (`389.55 MB` combined peak) | Requires `"query: "` / `"passage: "` prefixes; downstream classifiers must be retrained cleanly with `embedding_model_version`. |
+| `onnxmodelzoo/efficientnet_lite0_Opset16` | **Selected for Phase 5** | `17.70 MB` ONNX, `23.03 ms` avg, `97.47 MB` standalone peak (`+44.8 MB`), `0.3087` visual margin | Used with civic-space alignment probe; never cosine-compared directly against text vectors. |
+| `dHash` / `pHash` (`sharp` 64-bit) | **Selected for Phase 5** | `0 MB` weights, `~20 ms`, `+4.78 MB` RSS, `1.75/64` bits `pHash` on q30 WebP | Detects exact/near-duplicate image reuse; paired with `EfficientNet-Lite0` for cropped variants. |
+| `Xenova/clip-vit-base-patch32` | **Rejected (RAM)** | `146.5 MB`, `569.84 MB` warm Peak RSS (`vision+text`), `125.78 ms` avg | Exceeds 512 MB Render free-tier memory limit. |
+| `Xenova/paraphrase-multilingual-MiniLM-L12-v2` | **Rejected (Quality/RAM)** | `129.1 MB`, `0.8542` Recall@1, `706.28 MB` Node / `518.0 MB` Python `tokenizers` Peak RSS | Outperformed by `multilingual-e5-small` on Marathi and Roman-transliterated retrieval. |

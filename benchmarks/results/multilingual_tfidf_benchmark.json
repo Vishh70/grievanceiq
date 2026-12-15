@@ -1,0 +1,66 @@
+{
+  "model_id": "char_wb_tfidf_3_5",
+  "vocab_size": 4911,
+  "fit_ms": 78.7,
+  "avg_transform_ms": 2.426,
+  "p95_transform_ms": 4.634,
+  "cross_lingual_en_retrieval": {
+    "total_queries": 48,
+    "recall_at_1": 0.7083,
+    "recall_at_3": 0.7917,
+    "recall_at_5": 0.875,
+    "mrr": 0.7799,
+    "per_language": {
+      "hi": {
+        "queries": 8,
+        "recall_at_1": 0.125,
+        "recall_at_3": 0.375,
+        "mrr": 0.3397,
+        "mean_pos_sim": 0.0
+      },
+      "mr": {
+        "queries": 8,
+        "recall_at_1": 0.125,
+        "recall_at_3": 0.375,
+        "mrr": 0.3397,
+        "mean_pos_sim": 0.0
+      },
+      "hinglish": {
+        "queries": 8,
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "mrr": 1.0,
+        "mean_pos_sim": 0.4962
+      },
+      "mr_en": {
+        "queries": 8,
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "mrr": 1.0,
+        "mean_pos_sim": 0.3305
+      },
+      "hi_roman": {
+        "queries": 8,
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "mrr": 1.0,
+        "mean_pos_sim": 0.1625
+      },
+      "mr_roman": {
+        "queries": 8,
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "mrr": 1.0,
+        "mean_pos_sim": 0.1458
+      }
+    }
+  },
+  "pair_discrimination": {
+    "mean_positive_sim": 0.1568,
+    "mean_cross_cluster_neg_sim": 0.0331,
+    "mean_hard_neg_sim": 0.245,
+    "pos_minus_hard_neg_margin": -0.0882,
+    "auc_pos_vs_all_neg": 0.6157,
+    "auc_pos_vs_hard_neg": 0.3006
+  }
+}

@@ -1,0 +1,279 @@
+{
+  "text_ort": [
+    {
+      "runtime": "python_onnxruntime_single_thread_no_arena",
+      "model_id": "Xenova/all-MiniLM-L6-v2",
+      "artifact_size_mb": 21.91,
+      "load_time_ms": 230.62,
+      "mem_start": {
+        "rss_mb": 52.5,
+        "peak_rss_mb": 52.5
+      },
+      "mem_after_tokenizer": {
+        "rss_mb": 58.3,
+        "peak_rss_mb": 60.65
+      },
+      "mem_after_load": {
+        "rss_mb": 92.38,
+        "peak_rss_mb": 99.93
+      },
+      "mem_end": {
+        "rss_mb": 94.09,
+        "peak_rss_mb": 99.93
+      },
+      "latency": {
+        "count": 56,
+        "avg_ms": 56.78,
+        "p50_ms": 54.44,
+        "p95_ms": 74.46,
+        "p99_ms": 101.8,
+        "throughput_rps": 17.61
+      },
+      "recall_at_1": 0.625,
+      "recall_at_3": 0.7917,
+      "mrr": 0.7315
+    },
+    {
+      "runtime": "python_onnxruntime_single_thread_no_arena",
+      "model_id": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+      "artifact_size_mb": 112.83,
+      "load_time_ms": 1829.26,
+      "mem_start": {
+        "rss_mb": 52.61,
+        "peak_rss_mb": 52.61
+      },
+      "mem_after_tokenizer": {
+        "rss_mb": 302.19,
+        "peak_rss_mb": 318.45
+      },
+      "mem_after_load": {
+        "rss_mb": 433.1,
+        "peak_rss_mb": 518.2
+      },
+      "mem_end": {
+        "rss_mb": 435.09,
+        "peak_rss_mb": 518.2
+      },
+      "latency": {
+        "count": 56,
+        "avg_ms": 16.18,
+        "p50_ms": 15.96,
+        "p95_ms": 20.28,
+        "p99_ms": 21.49,
+        "throughput_rps": 61.79
+      },
+      "recall_at_1": 0.8542,
+      "recall_at_3": 0.9792,
+      "mrr": 0.9139
+    },
+    {
+      "runtime": "python_onnxruntime_single_thread_no_arena",
+      "model_id": "Xenova/multilingual-e5-small",
+      "artifact_size_mb": 112.83,
+      "load_time_ms": 1880.53,
+      "mem_start": {
+        "rss_mb": 52.61,
+        "peak_rss_mb": 52.61
+      },
+      "mem_after_tokenizer": {
+        "rss_mb": 302.43,
+        "peak_rss_mb": 318.69
+      },
+      "mem_after_load": {
+        "rss_mb": 433.03,
+        "peak_rss_mb": 518.27
+      },
+      "mem_end": {
+        "rss_mb": 434.81,
+        "peak_rss_mb": 518.27
+      },
+      "latency": {
+        "count": 56,
+        "avg_ms": 20.69,
+        "p50_ms": 18.88,
+        "p95_ms": 35.32,
+        "p99_ms": 48.22,
+        "throughput_rps": 48.33
+      },
+      "recall_at_1": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0
+    }
+  ],
+  "vision_ort": [
+    {
+      "runtime": "python_onnxruntime_single_thread_no_arena",
+      "model_id": "onnx-community/mobilenetv3_small_100.lamb_in1k (quantized int8)",
+      "license": "Apache-2.0",
+      "model_size_mb": 2.6,
+      "input_shape": [
+        "batch_size",
+        "num_channels",
+        "height",
+        "width"
+      ],
+      "output_dim": 1000,
+      "load_time_ms": 235.87,
+      "mem_start": {
+        "rss_mb": 52.29,
+        "peak_rss_mb": 52.29
+      },
+      "mem_after_load": {
+        "rss_mb": 65.2,
+        "peak_rss_mb": 65.2
+      },
+      "mem_end": {
+        "rss_mb": 67.07,
+        "peak_rss_mb": 73.45
+      },
+      "preprocessing_latency": {
+        "count": 40,
+        "avg_ms": 12.48,
+        "p50_ms": 10.89,
+        "p95_ms": 20.11,
+        "p99_ms": 60.53,
+        "throughput_rps": 80.12
+      },
+      "inference_latency": {
+        "count": 40,
+        "avg_ms": 39.34,
+        "p50_ms": 38.49,
+        "p95_ms": 54.4,
+        "p99_ms": 55.66,
+        "throughput_rps": 25.42
+      },
+      "similarity_evaluation": {
+        "mean_sim_resized": 0.7297,
+        "mean_sim_compressed": 0.9106,
+        "mean_sim_cropped": 0.8563,
+        "mean_sim_distinct_same_cat": 0.8529,
+        "mean_sim_diff_cat": 0.7017,
+        "same_cat_vs_diff_cat_margin": 0.1512
+      }
+    },
+    {
+      "runtime": "python_onnxruntime_single_thread_no_arena",
+      "model_id": "onnxmodelzoo/efficientnet_lite0_Opset16",
+      "license": "Apache-2.0",
+      "model_size_mb": 17.7,
+      "input_shape": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "output_dim": 1000,
+      "load_time_ms": 95.06,
+      "mem_start": {
+        "rss_mb": 52.72,
+        "peak_rss_mb": 52.72
+      },
+      "mem_after_load": {
+        "rss_mb": 79.38,
+        "peak_rss_mb": 97.47
+      },
+      "mem_end": {
+        "rss_mb": 85.46,
+        "peak_rss_mb": 97.47
+      },
+      "preprocessing_latency": {
+        "count": 40,
+        "avg_ms": 6.52,
+        "p50_ms": 5.49,
+        "p95_ms": 12.65,
+        "p99_ms": 24.39,
+        "throughput_rps": 153.29
+      },
+      "inference_latency": {
+        "count": 40,
+        "avg_ms": 23.03,
+        "p50_ms": 22.5,
+        "p95_ms": 32.04,
+        "p99_ms": 37.87,
+        "throughput_rps": 43.42
+      },
+      "similarity_evaluation": {
+        "mean_sim_resized": 0.9388,
+        "mean_sim_compressed": 0.9755,
+        "mean_sim_cropped": 0.9575,
+        "mean_sim_distinct_same_cat": 0.9768,
+        "mean_sim_diff_cat": 0.6681,
+        "same_cat_vs_diff_cat_margin": 0.3087
+      }
+    }
+  ],
+  "combined_python_arch": [
+    {
+      "text_model": "Xenova/all-MiniLM-L6-v2",
+      "vision_model": "onnx-community/mobilenetv3_small_100.lamb_in1k (quantized int8)",
+      "mem_start": {
+        "rss_mb": 67.5,
+        "peak_rss_mb": 67.5
+      },
+      "mem_after_sklearn_models": {
+        "rss_mb": 149.84,
+        "peak_rss_mb": 149.84
+      },
+      "mem_after_text_ort": {
+        "rss_mb": 190.75,
+        "peak_rss_mb": 196.59
+      },
+      "mem_after_vision_ort": {
+        "rss_mb": 194.38,
+        "peak_rss_mb": 196.59
+      },
+      "mem_after_combined_inference": {
+        "rss_mb": 196.88,
+        "peak_rss_mb": 197.38
+      }
+    },
+    {
+      "text_model": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+      "vision_model": "onnx-community/mobilenetv3_small_100.lamb_in1k (quantized int8)",
+      "mem_start": {
+        "rss_mb": 67.59,
+        "peak_rss_mb": 67.59
+      },
+      "mem_after_sklearn_models": {
+        "rss_mb": 149.48,
+        "peak_rss_mb": 149.48
+      },
+      "mem_after_text_ort": {
+        "rss_mb": 526.38,
+        "peak_rss_mb": 612.14
+      },
+      "mem_after_vision_ort": {
+        "rss_mb": 530.25,
+        "peak_rss_mb": 612.14
+      },
+      "mem_after_combined_inference": {
+        "rss_mb": 533.39,
+        "peak_rss_mb": 612.14
+      }
+    },
+    {
+      "text_model": "Xenova/multilingual-e5-small",
+      "vision_model": "onnx-community/mobilenetv3_small_100.lamb_in1k (quantized int8)",
+      "mem_start": {
+        "rss_mb": 67.09,
+        "peak_rss_mb": 67.09
+      },
+      "mem_after_sklearn_models": {
+        "rss_mb": 149.68,
+        "peak_rss_mb": 149.68
+      },
+      "mem_after_text_ort": {
+        "rss_mb": 527.73,
+        "peak_rss_mb": 612.71
+      },
+      "mem_after_vision_ort": {
+        "rss_mb": 531.66,
+        "peak_rss_mb": 612.71
+      },
+      "mem_after_combined_inference": {
+        "rss_mb": 534.53,
+        "peak_rss_mb": 612.71
+      }
+    }
+  ]
+}

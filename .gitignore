@@ -42,3 +42,7 @@ supabase/.temp/
 backend/*_audit_results.json
 backend/*_verification.json
 backend/data/backups/
+benchmarks/.cache/
+benchmarks/.venv/
+dump.rdb
+*.log

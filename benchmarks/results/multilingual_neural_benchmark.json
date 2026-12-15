@@ -1,0 +1,329 @@
+{
+  "timestamp": "2026-12-15T11:17:24.805Z",
+  "results": [
+    {
+      "model_id": "Xenova/all-MiniLM-L6-v2",
+      "short_name": "all-MiniLM-L6-v2",
+      "license": "Apache-2.0",
+      "embedding_dim": 384,
+      "quantization": "ONNX int8/quantized (model_quantized.onnx)",
+      "preprocessing": "none (mean pooling, L2 normalize)",
+      "artifact_size_mb": 22.59,
+      "load_time_ms": 393.38,
+      "rss_before_mb": 71,
+      "rss_after_load_mb": 171.62,
+      "rss_end_mb": 179.75,
+      "peak_rss_mb": 179.74,
+      "ram_delta_mb": 108.74,
+      "latency": {
+        "count": 56,
+        "avg_ms": 15.4,
+        "p50_ms": 14.89,
+        "p95_ms": 21.61,
+        "p99_ms": 25.29,
+        "throughput_rps": 64.95
+      },
+      "cross_lingual_en_retrieval": {
+        "total_queries": 48,
+        "recall_at_1": 0.6458,
+        "recall_at_3": 0.7917,
+        "recall_at_5": 0.8958,
+        "mrr": 0.7448,
+        "per_language": {
+          "hi": {
+            "queries": 8,
+            "recall_at_1": 0.25,
+            "recall_at_3": 0.375,
+            "mrr": 0.4022,
+            "mean_pos_sim": 0.0979
+          },
+          "mr": {
+            "queries": 8,
+            "recall_at_1": 0.25,
+            "recall_at_3": 0.375,
+            "mrr": 0.4001,
+            "mean_pos_sim": 0.0988
+          },
+          "hinglish": {
+            "queries": 8,
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "mrr": 1,
+            "mean_pos_sim": 0.5934
+          },
+          "mr_en": {
+            "queries": 8,
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "mrr": 1,
+            "mean_pos_sim": 0.5276
+          },
+          "hi_roman": {
+            "queries": 8,
+            "recall_at_1": 0.75,
+            "recall_at_3": 1,
+            "mrr": 0.875,
+            "mean_pos_sim": 0.3519
+          },
+          "mr_roman": {
+            "queries": 8,
+            "recall_at_1": 0.625,
+            "recall_at_3": 1,
+            "mrr": 0.7917,
+            "mean_pos_sim": 0.2748
+          }
+        }
+      },
+      "pair_discrimination": {
+        "mean_positive_sim": 0.4775,
+        "mean_cross_cluster_neg_sim": 0.3858,
+        "mean_hard_neg_sim": 0.5264,
+        "pos_minus_hard_neg_margin": -0.049,
+        "auc_pos_vs_all_neg": 0.6203,
+        "auc_pos_vs_hard_neg": 0.4325,
+        "hard_negative_scores": [
+          {
+            "id": "HN1",
+            "sim": 0.4495
+          },
+          {
+            "id": "HN2",
+            "sim": 0.5629
+          },
+          {
+            "id": "HN3",
+            "sim": 0.0593
+          },
+          {
+            "id": "HN4",
+            "sim": 0.3971
+          },
+          {
+            "id": "HN5",
+            "sim": 0.8134
+          },
+          {
+            "id": "HN6",
+            "sim": 0.8763
+          }
+        ]
+      }
+    },
+    {
+      "model_id": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+      "short_name": "paraphrase-multilingual-MiniLM-L12-v2",
+      "license": "Apache-2.0",
+      "embedding_dim": 384,
+      "quantization": "ONNX quantized (Xenova default quantized=true)",
+      "preprocessing": "none (mean pooling, L2 normalize)",
+      "artifact_size_mb": 129.12,
+      "load_time_ms": 2196.27,
+      "rss_before_mb": 71.3,
+      "rss_after_load_mb": 681.57,
+      "rss_end_mb": 706.28,
+      "peak_rss_mb": 706.28,
+      "ram_delta_mb": 634.98,
+      "latency": {
+        "count": 56,
+        "avg_ms": 24.11,
+        "p50_ms": 24.15,
+        "p95_ms": 35.57,
+        "p99_ms": 38.27,
+        "throughput_rps": 41.48
+      },
+      "cross_lingual_en_retrieval": {
+        "total_queries": 48,
+        "recall_at_1": 0.8542,
+        "recall_at_3": 0.9792,
+        "recall_at_5": 1,
+        "mrr": 0.9139,
+        "per_language": {
+          "hi": {
+            "queries": 8,
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "mrr": 1,
+            "mean_pos_sim": 0.7651
+          },
+          "mr": {
+            "queries": 8,
+            "recall_at_1": 0.75,
+            "recall_at_3": 0.875,
+            "mrr": 0.8375,
+            "mean_pos_sim": 0.529
+          },
+          "hinglish": {
+            "queries": 8,
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "mrr": 1,
+            "mean_pos_sim": 0.67
+          },
+          "mr_en": {
+            "queries": 8,
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "mrr": 1,
+            "mean_pos_sim": 0.6394
+          },
+          "hi_roman": {
+            "queries": 8,
+            "recall_at_1": 0.75,
+            "recall_at_3": 1,
+            "mrr": 0.875,
+            "mean_pos_sim": 0.2816
+          },
+          "mr_roman": {
+            "queries": 8,
+            "recall_at_1": 0.625,
+            "recall_at_3": 1,
+            "mrr": 0.7708,
+            "mean_pos_sim": 0.3497
+          }
+        }
+      },
+      "pair_discrimination": {
+        "mean_positive_sim": 0.5599,
+        "mean_cross_cluster_neg_sim": 0.2832,
+        "mean_hard_neg_sim": 0.4562,
+        "pos_minus_hard_neg_margin": 0.1037,
+        "auc_pos_vs_all_neg": 0.8689,
+        "auc_pos_vs_hard_neg": 0.6716,
+        "hard_negative_scores": [
+          {
+            "id": "HN1",
+            "sim": 0.5027
+          },
+          {
+            "id": "HN2",
+            "sim": 0.5307
+          },
+          {
+            "id": "HN3",
+            "sim": 0.2956
+          },
+          {
+            "id": "HN4",
+            "sim": 0.3154
+          },
+          {
+            "id": "HN5",
+            "sim": 0.8223
+          },
+          {
+            "id": "HN6",
+            "sim": 0.2706
+          }
+        ]
+      }
+    },
+    {
+      "model_id": "Xenova/multilingual-e5-small",
+      "short_name": "multilingual-e5-small",
+      "license": "MIT",
+      "embedding_dim": 384,
+      "quantization": "ONNX quantized (Xenova default quantized=true)",
+      "preprocessing": "query_prefix=\"query: \", passage_prefix=\"passage: \"",
+      "artifact_size_mb": 129.12,
+      "load_time_ms": 2106.99,
+      "rss_before_mb": 71.21,
+      "rss_after_load_mb": 696.17,
+      "rss_end_mb": 719.59,
+      "peak_rss_mb": 720.53,
+      "ram_delta_mb": 649.32,
+      "latency": {
+        "count": 56,
+        "avg_ms": 21.64,
+        "p50_ms": 21.5,
+        "p95_ms": 27.92,
+        "p99_ms": 35.41,
+        "throughput_rps": 46.2
+      },
+      "cross_lingual_en_retrieval": {
+        "total_queries": 48,
+        "recall_at_1": 1,
+        "recall_at_3": 1,
+        "recall_at_5": 1,
+        "mrr": 1,
+        "per_language": {
+          "hi": {
+            "queries": 8,
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "mrr": 1,
+            "mean_pos_sim": 0.908
+          },
+          "mr": {
+            "queries": 8,
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "mrr": 1,
+            "mean_pos_sim": 0.8919
+          },
+          "hinglish": {
+            "queries": 8,
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "mrr": 1,
+            "mean_pos_sim": 0.8952
+          },
+          "mr_en": {
+            "queries": 8,
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "mrr": 1,
+            "mean_pos_sim": 0.8772
+          },
+          "hi_roman": {
+            "queries": 8,
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "mrr": 1,
+            "mean_pos_sim": 0.8328
+          },
+          "mr_roman": {
+            "queries": 8,
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "mrr": 1,
+            "mean_pos_sim": 0.8331
+          }
+        }
+      },
+      "pair_discrimination": {
+        "mean_positive_sim": 0.9032,
+        "mean_cross_cluster_neg_sim": 0.8444,
+        "mean_hard_neg_sim": 0.8346,
+        "pos_minus_hard_neg_margin": 0.0687,
+        "auc_pos_vs_all_neg": 0.8993,
+        "auc_pos_vs_hard_neg": 0.8968,
+        "hard_negative_scores": [
+          {
+            "id": "HN1",
+            "sim": 0.8279
+          },
+          {
+            "id": "HN2",
+            "sim": 0.8445
+          },
+          {
+            "id": "HN3",
+            "sim": 0.7492
+          },
+          {
+            "id": "HN4",
+            "sim": 0.8408
+          },
+          {
+            "id": "HN5",
+            "sim": 0.9018
+          },
+          {
+            "id": "HN6",
+            "sim": 0.8433
+          }
+        ]
+      }
+    }
+  ]
+}

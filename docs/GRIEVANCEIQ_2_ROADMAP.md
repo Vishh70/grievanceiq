@@ -15,10 +15,12 @@ Each phase ends with: unit/integration/ML/regression tests, secret scan, `docs/D
 - Verified live Render/Vercel/Supabase/Redis connectivity, schema & Gate 1 security posture, all existing ML artifacts (`150-tree RF` vs `10-tree RF`), and baseline test suites.
 - Authored `BASELINE_AUDIT.md`, `MODEL_INVENTORY.md`, `GRIEVANCEIQ_2_ROADMAP.md`, and `DEVELOPMENT_PROGRESS.md`.
 
-### Phase 2 — Resource Benchmarking & Lightweight Architecture Selection
-- Benchmark CPU, peak/steady RAM, cold-start time, model load time, p50/p95 inference latency, and concurrent throughput on target constraints (matching Render 512 MB free-tier limits).
-- Evaluate multilingual text encoders (e.g., quantized ONNX `paraphrase-multilingual-MiniLM-L12-v2` vs `intfloat/multilingual-e5-small`), compact vision encoders (e.g., ONNX `MobileNetV3-Small` / `EfficientNet-Lite` vs compact quantized CLIP/vision-language encoder), and single-runtime consolidation (ONNX Runtime vs PyTorch/Transformers overhead).
-- Produce `docs/PHASE2_BENCHMARK_REPORT.md` and lock the Phase 3–8 model architecture before adding new models.
+### Phase 2 — Resource Benchmarking & Lightweight Architecture Selection (COMPLETED)
+- Audited live Render/Vercel/Supabase/Redis limits (512 MB Render cap, 25 MB Redis, 500 MB Supabase DB; observed 6 `image_base64` records = 10.17 MB).
+- Benchmarked baseline Node & Python services, 4 multilingual embedding candidates, 3 vision encoders, and `pHash`/`dHash`.
+- Selected **Architecture C**: centralized Python `onnxruntime` (`threads=1`, `arena=False`) + `sentencepiece` mmap (`Xenova/multilingual-e5-small` + `EfficientNet-Lite0` + sklearn = `322.13 MB` steady / `389.55 MB` peak RSS) paired with Node Express + `sharp` WebP compression & `pHash`/`dHash` (`~112 MB` RSS).
+- Implemented Phase 2 security corrections (auth/rate-limit/validation on `/similarity` and `/relationship`, fail-closed `SUPABASE_SERVICE_ROLE_KEY` in production, image magic-byte validation, `.gitignore` hygiene).
+- Authored `PHASE2_BENCHMARK_REPORT.md`, `GRIEVANCEIQ_2_ARCHITECTURE.md`, `MODEL_SELECTION_REPORT.md`, and machine-readable benchmark outputs in `benchmarks/results/`.
 
 ### Phase 3 — Remove External AI Inference & Build Self-Hosted Triage
 - Remove `@google/generative-ai` (`aiService.js`), `GEMINI_*` runtime dependencies, and Hugging Face Router HTTP inference (`embeddingService.js`).

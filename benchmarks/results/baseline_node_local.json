@@ -1,0 +1,103 @@
+{
+  "mode": "local",
+  "timestamp": "2026-12-15T11:12:26.717Z",
+  "node_version": "v26.14.0",
+  "platform": "win32",
+  "arch": "x64",
+  "constrained_flags": null,
+  "express_app": {
+    "init_ms": 849.34,
+    "rss_after_init_mb": 112.36,
+    "health_endpoint_ms": {
+      "count": 20,
+      "avg_ms": 5.882,
+      "min_ms": 1.453,
+      "p50_ms": 3.09,
+      "p95_ms": 7.26,
+      "p99_ms": 53.376,
+      "max_ms": 53.376,
+      "throughput_rps": 170.01
+    }
+  },
+  "minilm_node": {
+    "model": "Xenova/all-MiniLM-L6-v2",
+    "artifact_size_mb": 22.59,
+    "model_init_ms": 263.75,
+    "rss_before_mb": 74.45,
+    "heap_before_mb": 20.15,
+    "rss_after_load_mb": 215.94,
+    "rss_after_warmup_mb": 217.58,
+    "rss_after_seq_mb": 237.29,
+    "peak_rss_mb": 270.15,
+    "memory_growth_over_iters_mb": 19.71,
+    "cpu_utilization_pct": 399.11,
+    "latency": {
+      "count": 60,
+      "avg_ms": 5.131,
+      "min_ms": 3.997,
+      "p50_ms": 4.83,
+      "p95_ms": 6.369,
+      "p99_ms": 11.099,
+      "max_ms": 11.099,
+      "throughput_rps": 194.91
+    },
+    "concurrency": {
+      "concurrency_1": {
+        "wall_ms": 5.47,
+        "per_request_avg_ms": 5.37,
+        "effective_rps": 182.72,
+        "rss_mb": 237.33
+      },
+      "concurrency_2": {
+        "wall_ms": 10.61,
+        "per_request_avg_ms": 10.5,
+        "effective_rps": 188.48,
+        "rss_mb": 237.39
+      },
+      "concurrency_4": {
+        "wall_ms": 17.14,
+        "per_request_avg_ms": 16.96,
+        "effective_rps": 233.4,
+        "rss_mb": 237.48
+      },
+      "concurrency_8": {
+        "wall_ms": 42.25,
+        "per_request_avg_ms": 41.81,
+        "effective_rps": 189.36,
+        "rss_mb": 240.6
+      }
+    }
+  },
+  "calibration_node": {
+    "latency": {
+      "count": 1000,
+      "avg_ms": 0.002,
+      "min_ms": 0,
+      "p50_ms": 0.001,
+      "p95_ms": 0.003,
+      "p99_ms": 0.014,
+      "max_ms": 0.221,
+      "throughput_rps": 606354.6
+    }
+  },
+  "image_preprocessing_sharp": {
+    "input_resolution": "1280x960 JPEG (q90)",
+    "input_raw_bytes": 548550,
+    "input_base64_bytes": 731400,
+    "output_format": "WebP max 640px (q75)",
+    "output_bytes": 44252,
+    "compression_ratio": 12.4,
+    "latency": {
+      "count": 30,
+      "avg_ms": 84.087,
+      "min_ms": 62.554,
+      "p50_ms": 82.091,
+      "p95_ms": 101.249,
+      "p99_ms": 123.965,
+      "max_ms": 123.965,
+      "throughput_rps": 11.89
+    },
+    "rss_end_mb": 270.15,
+    "peak_rss_mb": 270.15
+  }
+}

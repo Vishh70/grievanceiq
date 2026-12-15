@@ -1,0 +1,109 @@
+{
+  "mode": "constrained",
+  "timestamp": "2026-12-15T11:12:32.750Z",
+  "node_version": "v26.14.0",
+  "platform": "win32",
+  "arch": "x64",
+  "constrained_flags": {
+    "uv_threadpool_size": "1",
+    "omp_num_threads": "1",
+    "execArgv": [
+      "--max-old-space-size=384"
+    ]
+  },
+  "express_app": {
+    "init_ms": 805.67,
+    "rss_after_init_mb": 109.49,
+    "health_endpoint_ms": {
+      "count": 20,
+      "avg_ms": 6.525,
+      "min_ms": 0.886,
+      "p50_ms": 3.127,
+      "p95_ms": 8.035,
+      "p99_ms": 65.673,
+      "max_ms": 65.673,
+      "throughput_rps": 153.26
+    }
+  },
+  "minilm_node": {
+    "model": "Xenova/all-MiniLM-L6-v2",
+    "artifact_size_mb": 22.59,
+    "model_init_ms": 396.85,
+    "rss_before_mb": 71.56,
+    "heap_before_mb": 20.19,
+    "rss_after_load_mb": 207.68,
+    "rss_after_warmup_mb": 211.93,
+    "rss_after_seq_mb": 234.84,
+    "peak_rss_mb": 260.91,
+    "memory_growth_over_iters_mb": 22.91,
+    "cpu_utilization_pct": 373.53,
+    "latency": {
+      "count": 60,
+      "avg_ms": 9.517,
+      "min_ms": 5.123,
+      "p50_ms": 9.191,
+      "p95_ms": 13.418,
+      "p99_ms": 14.828,
+      "max_ms": 14.828,
+      "throughput_rps": 105.08
+    },
+    "concurrency": {
+      "concurrency_1": {
+        "wall_ms": 13.54,
+        "per_request_avg_ms": 13.34,
+        "effective_rps": 73.86,
+        "rss_mb": 235.66
+      },
+      "concurrency_2": {
+        "wall_ms": 24.57,
+        "per_request_avg_ms": 24.43,
+        "effective_rps": 81.39,
+        "rss_mb": 237.4
+      },
+      "concurrency_4": {
+        "wall_ms": 43.4,
+        "per_request_avg_ms": 42.81,
+        "effective_rps": 92.18,
+        "rss_mb": 240.03
+      },
+      "concurrency_8": {
+        "wall_ms": 81.19,
+        "per_request_avg_ms": 80.04,
+        "effective_rps": 98.54,
+        "rss_mb": 245.48
+      }
+    }
+  },
+  "calibration_node": {
+    "latency": {
+      "count": 1000,
+      "avg_ms": 0.002,
+      "min_ms": 0.001,
+      "p50_ms": 0.001,
+      "p95_ms": 0.002,
+      "p99_ms": 0.011,
+      "max_ms": 0.21,
+      "throughput_rps": 523916.8
+    }
+  },
+  "image_preprocessing_sharp": {
+    "input_resolution": "1280x960 JPEG (q90)",
+    "input_raw_bytes": 548550,
+    "input_base64_bytes": 731400,
+    "output_format": "WebP max 640px (q75)",
+    "output_bytes": 44252,
+    "compression_ratio": 12.4,
+    "latency": {
+      "count": 30,
+      "avg_ms": 103.484,
+      "min_ms": 74.491,
+      "p50_ms": 96.944,
+      "p95_ms": 147.963,
+      "p99_ms": 154.893,
+      "max_ms": 154.893,
+      "throughput_rps": 9.66
+    },
+    "rss_end_mb": 207.37,
+    "peak_rss_mb": 260.91
+  }
+}

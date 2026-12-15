@@ -1,6 +1,9 @@
 
 const request = require('supertest');
+const jwt = require('jsonwebtoken');
+const sinon = require('sinon');
 const createApp = require('../src/app');
+const supabase = require('../src/config/supabase');
 const { generateEmbedding, cosineSimilarity } = require('../src/services/embeddingService');
 
 describe('Phase 1: Semantic Embedding & Cosine Similarity Engine', () => {
@@ -110,14 +113,47 @@ describe('Phase 1: Semantic Embedding & Cosine Similarity Engine', () => {
   // ── Test 5 — HTTP API Endpoint: POST /api/complaints/similarity ────────────
   describe('Test 5 — HTTP API Endpoint: POST /api/complaints/similarity', () => {
     let app;
+    let sandbox;
+    let authToken;
 
     beforeAll(() => {
       app = createApp();
+      const secret = process.env.JWT_SECRET || 'dev-only-jwt-secret-do-not-use-in-production';
+      authToken = jwt.sign({ id: 'user-sim-1' }, secret, { expiresIn: '1h' });
     });
 
-    it('returns 200 with similarity score for valid pair of complaint texts', async () => {
+    beforeEach(() => {
+      sandbox = sinon.createSandbox();
+      sandbox.stub(supabase, 'from').returns({
+        select: sandbox.stub().returnsThis(),
+        eq: sandbox.stub().returns({
+          single: sandbox.stub().resolves({
+            data: { id: 'user-sim-1', email: 'citizen@test.local', role: 'citizen' },
+            error: null,
+          }),
+        }),
+      });
+    });
+
+    afterEach(() => {
+      sandbox.restore();
+    });
+
+    it('rejects unauthenticated requests with 401 Unauthorized', async () => {
       const res = await request(app)
         .post('/api/complaints/similarity')
+        .send({
+          textA: 'Large pothole near the college gate',
+          textB: 'Deep pothole outside the college entrance',
+        });
+
+      expect(res.status).toBe(401);
+    });
+
+    it('returns 200 with similarity score for authenticated valid pair of complaint texts', async () => {
+      const res = await request(app)
+        .post('/api/complaints/similarity')
+        .set('Authorization', `Bearer ${authToken}`)
         .send({
           textA: 'Large pothole near the college gate',
           textB: 'Deep pothole outside the college entrance'
@@ -132,6 +168,7 @@ describe('Phase 1: Semantic Embedding & Cosine Similarity Engine', () => {
     it('returns 400 when textA or textB is missing or not a string', async () => {
       const resMissing = await request(app)
         .post('/api/complaints/similarity')
+        .set('Authorization', `Bearer ${authToken}`)
         .send({ textA: 'Only text A provided' });
 
       expect(resMissing.status).toBe(400);
@@ -139,6 +176,7 @@ describe('Phase 1: Semantic Embedding & Cosine Similarity Engine', () => {
 
       const resInvalid = await request(app)
         .post('/api/complaints/similarity')
+        .set('Authorization', `Bearer ${authToken}`)
         .send({ textA: 123, textB: 456 });
 
       expect(resInvalid.status).toBe(400);

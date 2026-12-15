@@ -1,0 +1,46 @@
+{
+  "configuration": "Python ORT (single thread, no arena) + SentencePiece C++ mmap + EfficientNet-Lite0 + 9 LogReg + 150-tree RF",
+  "load_times_ms": {
+    "sentencepiece": 595.85,
+    "multilingual_e5_small_ort": 312.3,
+    "efficientnet_lite0_ort": 46.7
+  },
+  "memory_progression": {
+    "0_start": {
+      "rss_mb": 56.01,
+      "peak_rss_mb": 56.01
+    },
+    "1_after_sklearn": {
+      "rss_mb": 139.54,
+      "peak_rss_mb": 139.54
+    },
+    "2_after_sentencepiece": {
+      "rss_mb": 174.46,
+      "peak_rss_mb": 204.03
+    },
+    "3_after_e5_ort": {
+      "rss_mb": 305.8,
+      "peak_rss_mb": 389.55
+    },
+    "4_after_efficientnet_ort": {
+      "rss_mb": 318.11,
+      "peak_rss_mb": 389.55
+    },
+    "5_after_combined_inference": {
+      "rss_mb": 322.13,
+      "peak_rss_mb": 389.55
+    }
+  },
+  "e5_latency_ms": {
+    "avg": 9.82,
+    "p50": 9.72,
+    "p95": 12.04
+  },
+  "multilingual_retrieval": {
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "mrr": 1.0
+  },
+  "render_512mb_feasible": true,
+  "headroom_mb_under_512": 122.45
+}

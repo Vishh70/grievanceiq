@@ -1,26 +1,77 @@
 const { createClient } = require('@supabase/supabase-js');
 
-const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/[\s"]/g, '');
-// The backend needs service_role permissions to bypass RLS for internal tables like civic_issues, tasks, etc.
-const supabaseKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_KEY || process.env.SUPABASE_ANON_KEY || '').replace(/[\s"]/g, '');
-
-if (!supabaseUrl || !supabaseKey) {
-  if (process.env.NODE_ENV === 'production') {
-    console.error('❌ CRITICAL: Supabase URL or Key is missing in production environment.');
-    process.exit(1);
-  } else {
-    console.warn('[WARN] Supabase URL or Key is missing. Using placeholder for local dev/tests.');
-  }
-} else if (process.env.NODE_ENV === 'production') {
-  const isPrivilegedKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY);
-  if (!isPrivilegedKey) {
-    console.warn('[WARN] SECURITY WARNING: Backend is running without SUPABASE_SERVICE_ROLE_KEY. Access to backend-only views and RLS-protected tables requires service_role privileges.');
-  }
+function cleanEnvValue(val) {
+  return (val || '').replace(/[\s"]/g, '');
 }
 
-const supabase = createClient(
-  supabaseUrl || 'https://placeholder.supabase.co', 
-  supabaseKey || 'placeholder-key'
-);
+/**
+ * Resolves Supabase URL and key from environment variables.
+ * SECURITY: In production, strictly requires a privileged key
+ * (SUPABASE_SERVICE_ROLE_KEY or SUPABASE_SECRET_KEY) and refuses
+ * to fall back to SUPABASE_ANON_KEY.
+ */
+function resolveSupabaseConfig(env = process.env) {
+  const supabaseUrl = cleanEnvValue(env.SUPABASE_URL);
+  const privilegedKey = cleanEnvValue(env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SECRET_KEY);
+  const nonPrivilegedKey = cleanEnvValue(env.SUPABASE_KEY || env.SUPABASE_ANON_KEY);
+  const isProduction = env.NODE_ENV === 'production';
+
+  if (!supabaseUrl) {
+    if (isProduction) {
+      throw new Error('CRITICAL: SUPABASE_URL is missing in production environment.');
+    }
+    return {
+      supabaseUrl: 'https://placeholder.supabase.co',
+      supabaseKey: 'placeholder-key',
+      isPrivileged: false,
+      isPlaceholder: true,
+    };
+  }
+
+  if (isProduction) {
+    if (!privilegedKey) {
+      throw new Error(
+        'CRITICAL: SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY) is required in production. Refusing SUPABASE_ANON_KEY fallback.'
+      );
+    }
+    return {
+      supabaseUrl,
+      supabaseKey: privilegedKey,
+      isPrivileged: true,
+      isPlaceholder: false,
+    };
+  }
+
+  const effectiveKey = privilegedKey || nonPrivilegedKey;
+  if (!effectiveKey) {
+    return {
+      supabaseUrl: 'https://placeholder.supabase.co',
+      supabaseKey: 'placeholder-key',
+      isPrivileged: false,
+      isPlaceholder: true,
+    };
+  }
+
+  return {
+    supabaseUrl,
+    supabaseKey: effectiveKey,
+    isPrivileged: Boolean(privilegedKey),
+    isPlaceholder: false,
+  };
+}
+
+let resolvedConfig;
+try {
+  resolvedConfig = resolveSupabaseConfig(process.env);
+  if (resolvedConfig.isPlaceholder) {
+    console.warn('[WARN] Supabase URL or Key is missing. Using placeholder for local dev/tests.');
+  }
+} catch (err) {
+  console.error(`❌ ${err.message}`);
+  process.exit(1);
+}
+
+const supabase = createClient(resolvedConfig.supabaseUrl, resolvedConfig.supabaseKey);
+supabase.resolveSupabaseConfig = resolveSupabaseConfig;
 
 module.exports = supabase;

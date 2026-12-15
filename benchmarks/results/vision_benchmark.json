@@ -1,0 +1,127 @@
+{
+  "timestamp": "2026-12-15T11:19:08.704Z",
+  "results": {
+    "hashes": {
+      "rss_delta_mb": 4.78,
+      "dhash": {
+        "latency": {
+          "count": 40,
+          "avg_ms": 20.45,
+          "p50_ms": 19.7,
+          "p95_ms": 34.49,
+          "p99_ms": 39.29,
+          "throughput_rps": 48.91
+        },
+        "distance_summary_bits_of_64": {
+          "mean_hamming_resized": 12.75,
+          "mean_hamming_compressed": 7.88,
+          "mean_hamming_cropped": 17.88,
+          "mean_hamming_distinct_same_cat": 10.63,
+          "mean_hamming_diff_cat": 22.96
+        }
+      },
+      "phash": {
+        "latency": {
+          "count": 40,
+          "avg_ms": 19.82,
+          "p50_ms": 18.76,
+          "p95_ms": 29.08,
+          "p99_ms": 38.04,
+          "throughput_rps": 50.45
+        },
+        "distance_summary_bits_of_64": {
+          "mean_hamming_resized": 10.75,
+          "mean_hamming_compressed": 1.75,
+          "mean_hamming_cropped": 18.25,
+          "mean_hamming_distinct_same_cat": 13.75,
+          "mean_hamming_diff_cat": 30.86
+        }
+      }
+    },
+    "mobilenetv3": {
+      "status": "failed",
+      "error": "Command failed: C:\\Program Files\\nodejs\\node.exe V:\\grievanceiq\\grievanceiq\\benchmarks\\bench_vision.js --single mobilenetv3"
+    },
+    "efficientnet_lite0": {
+      "status": "failed",
+      "error": "Command failed: C:\\Program Files\\nodejs\\node.exe V:\\grievanceiq\\grievanceiq\\benchmarks\\bench_vision.js --single efficientnet_lite0"
+    },
+    "clip_vision": {
+      "model_id": "Xenova/clip-vit-base-patch32 (vision-only)",
+      "license": "MIT",
+      "output_dim": 512,
+      "load_time_ms": 48774.49,
+      "rss_before_mb": 79.7,
+      "rss_after_load_mb": 674.92,
+      "rss_end_mb": 262.94,
+      "peak_rss_mb": 689.21,
+      "ram_delta_mb": 609.51,
+      "preprocessing_latency": {
+        "count": 40,
+        "avg_ms": 42.3,
+        "p50_ms": 38.06,
+        "p95_ms": 62.07,
+        "p99_ms": 79.66,
+        "throughput_rps": 23.64
+      },
+      "inference_latency": {
+        "count": 40,
+        "avg_ms": 64.79,
+        "p50_ms": 62.42,
+        "p95_ms": 89.99,
+        "p99_ms": 99.62,
+        "throughput_rps": 15.44
+      },
+      "similarity_evaluation": {
+        "mean_sim_resized": 0.9548,
+        "mean_sim_compressed": 0.9427,
+        "mean_sim_cropped": 0.9388,
+        "mean_sim_distinct_same_cat": 0.9615,
+        "mean_sim_diff_cat": 0.758,
+        "same_cat_vs_diff_cat_margin": 0.2035
+      },
+      "text_image_alignment": "vision-only run"
+    },
+    "clip_both": {
+      "model_id": "Xenova/clip-vit-base-patch32 (vision+text)",
+      "license": "MIT",
+      "output_dim": 512,
+      "load_time_ms": 51143.39,
+      "rss_before_mb": 80.17,
+      "rss_after_load_mb": 655.61,
+      "rss_end_mb": 366.55,
+      "peak_rss_mb": 668.22,
+      "ram_delta_mb": 588.05,
+      "preprocessing_latency": {
+        "count": 40,
+        "avg_ms": 62.85,
+        "p50_ms": 55.87,
+        "p95_ms": 130.27,
+        "p99_ms": 161.15,
+        "throughput_rps": 15.91
+      },
+      "inference_latency": {
+        "count": 40,
+        "avg_ms": 96.23,
+        "p50_ms": 92.06,
+        "p95_ms": 148.23,
+        "p99_ms": 165.52,
+        "throughput_rps": 10.39
+      },
+      "similarity_evaluation": {
+        "mean_sim_resized": 0.9548,
+        "mean_sim_compressed": 0.9427,
+        "mean_sim_cropped": 0.9388,
+        "mean_sim_distinct_same_cat": 0.9615,
+        "mean_sim_diff_cat": 0.758,
+        "same_cat_vs_diff_cat_margin": 0.2035
+      },
+      "text_image_alignment": {
+        "zero_shot_top1_acc": 0.875,
+        "mean_matched_text_image_sim": 0.2487,
+        "mean_mismatched_text_image_sim": 0.2141,
+        "alignment_margin": 0.0346
+      }
+    }
+  }
+}
